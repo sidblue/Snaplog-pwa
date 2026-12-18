@@ -4,8 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SnapLog</title>
-  
-  <!-- PWA & iOS Support -->
+
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,93 +16,192 @@
       background: #0f172a;
       color: #f8fafc;
       margin: 0;
-      padding: 20px;
-      max-width: 480px;
+      padding: 16px;
+      max-width: 520px;
       margin-inline: auto;
     }
     .card {
       background: #1e293b;
       padding: 16px;
       border-radius: 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .totals {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       text-align: center;
       gap: 8px;
     }
-    .totals span { display: block; font-size: 0.75rem; color: #94a3b8; }
-    .totals strong { font-size: 1.1rem; }
+    .totals span, .muted { font-size: 0.8rem; color: #94a3b8; }
+    .totals strong { display: block; font-size: 1.05rem; }
     .btn {
       display: block;
       width: 100%;
-      padding: 14px;
+      padding: 12px;
       background: #3b82f6;
       color: white;
       border: none;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 600;
-      text-align: center;
       cursor: pointer;
       box-sizing: border-box;
     }
-    .btn:disabled { background: #475569; }
-    input[type="text"] {
+    .btn.secondary { background: #334155; }
+    .btn.small { width: auto; padding: 8px 12px; font-size: 0.85rem; }
+    .btn:disabled { background: #475569; cursor: not-allowed; }
+    input, select {
       width: 100%;
-      padding: 12px;
+      padding: 10px;
       border-radius: 8px;
       border: 1px solid #334155;
       background: #0f172a;
       color: white;
-      margin: 12px 0;
       box-sizing: border-box;
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
-    #preview {
-      width: 100%;
-      border-radius: 10px;
-      margin-top: 12px;
-      display: none;
-    }
+    label.field { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; }
+    #preview { width: 100%; border-radius: 10px; margin-top: 10px; display: none; }
     .meal-item {
       display: flex;
       justify-content: space-between;
+      gap: 10px;
       border-bottom: 1px solid #334155;
       padding: 10px 0;
     }
     .meal-item:last-child { border-bottom: none; }
-    .meal-meta { font-size: 0.85rem; color: #94a3b8; }
+    .bar-wrap { height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar-fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.2s; }
+    details > summary { cursor: pointer; font-weight: 600; list-style: none; }
   </style>
 </head>
 <body>
 
-  <h2>SnapLog</h2>
+  <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+    <h2 style="margin: 0;">SnapLog</h2>
+    <div class="row">
+      <select id="profile-select" style="width: auto;">
+        <option value="user_a">Person 1</option>
+        <option value="user_b">Person 2</option>
+      </select>
+    </div>
+  </div>
 
-  <!-- Daily Totals -->
-  <div class="card totals">
-    <div><strong id="tot-cal">0</strong><span>kcal</span></div>
-    <div><strong id="tot-pro">0g</strong><span>Protein</span></div>
-    <div><strong id="tot-carb">0g</strong><span>Carbs</span></div>
-    <div><strong id="tot-fat">0g</strong><span>Fat</span></div>
+  <!-- Date Switcher & Calorie Target -->
+  <div class="card">
+    <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+      <button class="btn secondary small" id="prev-day">‹</button>
+      <input type="date" id="log-date" style="width: auto;">
+      <button class="btn secondary small" id="next-day">›</button>
+    </div>
+    <div class="totals">
+      <div><strong id="tot-cal">0</strong><span>/ <span id="target-cal">2000</span> kcal</span></div>
+      <div><strong id="tot-pro">0g</strong><span>Protein</span></div>
+      <div><strong id="tot-carb">0g</strong><span>Carbs</span></div>
+      <div><strong id="tot-fat">0g</strong><span>Fat</span></div>
+    </div>
+    <div class="bar-wrap"><div class="bar-fill" id="cal-bar"></div></div>
+    <div class="muted" id="target-summary" style="margin-top: 8px;"></div>
+  </div>
+
+  <!-- Profile & Weight (Collapsible) -->
+  <div class="card">
+    <details id="profile-details">
+      <summary>Profile, Targets & Weight</summary>
+      <div style="margin-top: 12px;">
+        <div class="grid-3" style="margin-bottom: 10px;">
+          <div>
+            <label class="field" for="prof-name">Name</label>
+            <input type="text" id="prof-name" placeholder="Name">
+          </div>
+          <div>
+            <label class="field" for="prof-age">Age</label>
+            <input type="number" id="prof-age" min="13" max="120" placeholder="35">
+          </div>
+          <div>
+            <label class="field" for="prof-sex">Sex (for BMR)</label>
+            <select id="prof-sex">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom: 10px;">
+          <div>
+            <label class="field" for="prof-height">Height (cm)</label>
+            <input type="number" id="prof-height" min="100" max="250" placeholder="175">
+          </div>
+          <div>
+            <label class="field" for="prof-weight">Weight (kg)</label>
+            <input type="number" step="0.1" id="prof-weight" min="30" max="300" placeholder="80">
+          </div>
+          <div>
+            <label class="field" for="prof-activity">Activity</label>
+            <select id="prof-activity">
+              <option value="1.2">Sedentary</option>
+              <option value="1.375">Light</option>
+              <option value="1.55" selected>Moderate</option>
+              <option value="1.725">Very active</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div>
+            <label class="field" for="prof-deficit">Daily deficit (kcal)</label>
+            <select id="prof-deficit">
+              <option value="0">Maintain (0)</option>
+              <option value="300">Gentle (-300)</option>
+              <option value="500" selected>Steady (-500)</option>
+              <option value="750">Brisk (-750)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="prof-override">Target override (optional)</label>
+            <input type="number" id="prof-override" placeholder="Auto">
+          </div>
+        </div>
+        <button class="btn" id="save-profile-btn">Save Profile & Log Weight</button>
+        <div class="muted" id="weight-history" style="margin-top: 10px;"></div>
+      </div>
+    </details>
   </div>
 
   <!-- Capture Form -->
   <div class="card">
-    <label class="btn" for="camera-input">📷 Snap or Choose Photo</label>
+    <label class="btn" for="camera-input">Snap or Choose Photo</label>
     <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
-    
     <img id="preview" alt="Meal preview">
+    <input type="text" id="meal-note" placeholder="Note (e.g. 1 tbsp olive oil, 180g chicken)" style="margin-top: 10px;">
+    <div class="row" style="margin-top: 10px;">
+      <button class="btn" id="analyze-btn" disabled>Analyze & Log</button>
+      <button class="btn secondary small" id="manual-toggle-btn" type="button">Manual</button>
+    </div>
+    <p id="status" class="muted" style="text-align: center; margin-bottom: 0;"></p>
 
-    <input type="text" id="meal-note" placeholder="Optional note (e.g. cooked in 1 tbsp oil)">
-    <button class="btn" id="analyze-btn" disabled>Analyze & Log Meal</button>
-    <p id="status" style="font-size: 0.9rem; color: #94a3b8; text-align: center;"></p>
+    <div id="manual-box" style="display: none; margin-top: 12px; border-top: 1px solid #334155; padding-top: 12px;">
+      <input type="text" id="man-name" placeholder="Meal name" style="margin-bottom: 8px;">
+      <div class="grid-2" style="margin-bottom: 8px;">
+        <input type="number" id="man-cal" placeholder="Calories (kcal)">
+        <input type="number" id="man-pro" placeholder="Protein (g)">
+        <input type="number" id="man-carb" placeholder="Carbs (g)">
+        <input type="number" id="man-fat" placeholder="Fat (g)">
+      </div>
+      <button class="btn secondary" id="save-manual-btn" type="button">Add Manual Entry</button>
+    </div>
   </div>
 
-  <!-- Today's Meals -->
+  <!-- Daily Log + Hydration -->
   <div class="card">
-    <h3 style="margin-top: 0;">Today's Log</h3>
+    <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+      <h3 style="margin: 0;">Meals</h3>
+      <div class="row">
+        <span class="muted">Water: <strong id="water-count">0</strong></span>
+        <button class="btn secondary small" id="add-water-btn" type="button">+250ml</button>
+      </div>
+    </div>
     <div id="meal-list"></div>
   </div>
 
