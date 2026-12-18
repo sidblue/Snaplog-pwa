@@ -1,4 +1,5 @@
 const API_ENDPOINT = "https://snaplog-ai.simonhillblue.workers.dev";
+
 const STORAGE_KEY = "snaplog_v2";
 const RING_CIRC = 2 * Math.PI * 72; // 452.39
 const WATER_GOAL_ML = 2000;
