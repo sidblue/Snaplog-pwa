@@ -1,5 +1,7 @@
 const API_ENDPOINT = "https://your-worker.your-subdomain.workers.dev";
 const STORAGE_KEY = "snaplog_v2";
+const RING_CIRC = 2 * Math.PI * 72; // 452.39
+const WATER_GOAL_ML = 2000;
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -41,12 +43,37 @@ function calcTargetKcal(p) {
   return Math.max(1200, Math.round(bmr * Number(p.activity) - Number(p.deficit)));
 }
 
+function calcMacroTargets(kcal) {
+  return {
+    pro: Math.round((kcal * 0.30) / 4),
+    carb: Math.round((kcal * 0.40) / 4),
+    fat: Math.round((kcal * 0.30) / 9)
+  };
+}
+
 const profileSelect = document.getElementById("profile-select");
 const logDateInput = document.getElementById("log-date");
 const cameraInput = document.getElementById("camera-input");
 const preview = document.getElementById("preview");
 const analyzeBtn = document.getElementById("analyze-btn");
 const statusEl = document.getElementById("status");
+
+const photoModal = document.getElementById("photo-modal");
+const manualModal = document.getElementById("manual-modal");
+const profileModal = document.getElementById("profile-modal");
+
+function openModal(el) { el.classList.add("open"); }
+function closeModal(el) { el.classList.remove("open"); }
+
+document.getElementById("open-profile-btn").addEventListener("click", () => { syncProfileForm(); openModal(profileModal); });
+document.getElementById("close-profile-btn").addEventListener("click", () => closeModal(profileModal));
+document.getElementById("open-manual-btn").addEventListener("click", () => openModal(manualModal));
+document.getElementById("close-manual-btn").addEventListener("click", () => closeModal(manualModal));
+document.getElementById("close-photo-btn").addEventListener("click", () => closeModal(photoModal));
+
+[photoModal, manualModal, profileModal].forEach((m) => {
+  m.addEventListener("click", (e) => { if (e.target === m) closeModal(m); });
+});
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -109,12 +136,14 @@ document.getElementById("save-profile-btn").addEventListener("click", () => {
   saveState();
   syncProfileForm();
   render();
+  closeModal(profileModal);
 });
 
 cameraInput.addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   statusEl.textContent = "Optimising photo...";
+  openModal(photoModal);
   const dataUrl = await compressImage(file, 1024, 0.8);
   compressedBase64 = dataUrl.split(",")[1];
   preview.src = dataUrl;
@@ -177,17 +206,13 @@ analyzeBtn.addEventListener("click", async () => {
     document.getElementById("meal-note").value = "";
     preview.style.display = "none";
     compressedBase64 = null;
-    statusEl.textContent = "Logged!";
+    statusEl.textContent = "";
+    closeModal(photoModal);
   } catch (err) {
     console.error(err);
-    statusEl.textContent = "AI proxy not connected yet—use Manual or check API_ENDPOINT.";
+    statusEl.textContent = "AI proxy not connected yet — use + Manual for now.";
     analyzeBtn.disabled = false;
   }
-});
-
-document.getElementById("manual-toggle-btn").addEventListener("click", () => {
-  const box = document.getElementById("manual-box");
-  box.style.display = box.style.display === "none" ? "block" : "none";
 });
 
 document.getElementById("save-manual-btn").addEventListener("click", () => {
@@ -199,6 +224,7 @@ document.getElementById("save-manual-btn").addEventListener("click", () => {
     fat_g: document.getElementById("man-fat").value
   });
   ["man-name", "man-cal", "man-pro", "man-carb", "man-fat"].forEach((id) => (document.getElementById(id).value = ""));
+  closeModal(manualModal);
 });
 
 document.getElementById("add-water-btn").addEventListener("click", () => {
@@ -212,12 +238,15 @@ function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
   const targetKcal = calcTargetKcal(profile);
+  const macroTargets = calcMacroTargets(targetKcal);
 
   const dayMeals = state.meals.filter((m) => m.profile === state.activeProfile && m.date === selectedDate);
   let cal = 0, pro = 0, carb = 0, fat = 0;
 
   const list = document.getElementById("meal-list");
-  list.innerHTML = dayMeals.length ? "" : `<div class="muted">No meals logged for ${selectedDate}.</div>`;
+  list.innerHTML = dayMeals.length
+    ? ""
+    : `<div class="empty-state">No meals logged yet.<br>Tap <strong>Snap Meal</strong> below to start.</div>`;
 
   dayMeals.forEach((m) => {
     cal += m.total_calories; pro += m.protein_g; carb += m.carbs_g; fat += m.fat_g;
@@ -225,12 +254,17 @@ function render() {
     div.className = "meal-item";
     div.innerHTML = `
       <div>
-        <strong>${m.meal_name}</strong>
-        <div class="muted">${m.date} · ${m.time} · P:${m.protein_g}g C:${m.carbs_g}g F:${m.fat_g}g${m.note ? ` · ${m.note}` : ""}</div>
+        <div class="meal-title">${m.meal_name}</div>
+        <div class="meal-macros">
+          <span>${m.time}</span>
+          <span><span class="dot" style="background:var(--pro);"></span> ${m.protein_g}g P</span>
+          <span><span class="dot" style="background:var(--carb);"></span> ${m.carbs_g}g C</span>
+          <span><span class="dot" style="background:var(--fat);"></span> ${m.fat_g}g F</span>
+        </div>
       </div>
-      <div style="text-align:right;">
-        <strong>${Math.round(m.total_calories)}</strong><br>
-        <button class="btn secondary small" data-del="${m.id}" style="margin-top:4px;">×</button>
+      <div class="row">
+        <span class="cal-pill">${Math.round(m.total_calories)} kcal</span>
+        <button class="del-btn" data-del="${m.id}" aria-label="Delete">×</button>
       </div>
     `;
     list.appendChild(div);
@@ -244,24 +278,30 @@ function render() {
     });
   });
 
+  const rem = targetKcal - Math.round(cal);
+  document.getElementById("rem-cal").textContent = Math.abs(rem);
+  document.getElementById("rem-label").textContent = rem >= 0 ? "kcal left" : "kcal over";
   document.getElementById("tot-cal").textContent = Math.round(cal);
   document.getElementById("target-cal").textContent = targetKcal;
-  document.getElementById("tot-pro").textContent = Math.round(pro) + "g";
-  document.getElementById("tot-carb").textContent = Math.round(carb) + "g";
-  document.getElementById("tot-fat").textContent = Math.round(fat) + "g";
+  document.getElementById("meal-count").textContent = `${dayMeals.length} logged`;
 
-  const pct = Math.min(100, Math.round((cal / targetKcal) * 100));
-  const bar = document.getElementById("cal-bar");
-  bar.style.width = pct + "%";
-  bar.style.background = cal > targetKcal ? "#ef4444" : "#22c55e";
+  const ring = document.getElementById("cal-ring");
+  const pct = Math.min(1, cal / targetKcal);
+  ring.style.strokeDashoffset = String(RING_CIRC * (1 - pct));
+  ring.style.stroke = rem < 0 ? "#ef4444" : "#10b981";
 
-  const rem = targetKcal - Math.round(cal);
-  document.getElementById("target-summary").textContent =
-    rem >= 0 ? `${rem} kcal remaining (${profile.age}y, ${profile.sex})` : `${Math.abs(rem)} kcal over target`;
+  document.getElementById("tot-pro").textContent = `${Math.round(pro)}g`;
+  document.getElementById("tot-carb").textContent = `${Math.round(carb)}g`;
+  document.getElementById("tot-fat").textContent = `${Math.round(fat)}g`;
+
+  document.getElementById("bar-pro").style.width = `${Math.min(100, Math.round((pro / macroTargets.pro) * 100))}%`;
+  document.getElementById("bar-carb").style.width = `${Math.min(100, Math.round((carb / macroTargets.carb) * 100))}%`;
+  document.getElementById("bar-fat").style.width = `${Math.min(100, Math.round((fat / macroTargets.fat) * 100))}%`;
 
   const wKey = `${state.activeProfile}:${selectedDate}`;
-  const glasses = state.water[wKey] || 0;
-  document.getElementById("water-count").textContent = `${glasses * 250}ml`;
+  const ml = (state.water[wKey] || 0) * 250;
+  document.getElementById("water-count").textContent = `${ml} / ${WATER_GOAL_ML}ml`;
+  document.getElementById("water-fill").style.width = `${Math.min(100, Math.round((ml / WATER_GOAL_ML) * 100))}%`;
 
   const wList = state.weights[state.activeProfile] || [];
   document.getElementById("weight-history").textContent = wList.length
