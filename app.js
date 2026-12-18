@@ -399,13 +399,18 @@ function render() {
     const div = document.createElement("div");
     div.className = "meal-item";
     div.innerHTML = `
-      <div>
+      <div style="flex:1; min-width:0;">
         <div class="meal-title">${m.meal_name}</div>
         <div class="meal-macros">
           <span>${m.time}</span>
           <span><span class="dot" style="background:var(--pro);"></span> ${m.protein_g}g P</span>
           <span><span class="dot" style="background:var(--carb);"></span> ${m.carbs_g}g C</span>
           <span><span class="dot" style="background:var(--fat);"></span> ${m.fat_g}g F</span>
+        </div>
+        <div class="row" style="gap:6px; margin-top:6px; flex-wrap:wrap;">
+          <button class="btn secondary small" type="button" data-scale="0.5" data-id="${m.id}">+½</button>
+          <button class="btn secondary small" type="button" data-scale="1" data-id="${m.id}">+1× Again</button>
+          <button class="btn secondary small" type="button" data-scale="1.5" data-id="${m.id}">+1½</button>
         </div>
       </div>
       <div class="row">
@@ -414,6 +419,23 @@ function render() {
       </div>
     `;
     list.appendChild(div);
+  });
+
+  list.querySelectorAll("[data-scale]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const orig = state.meals.find((m) => m.id === btn.dataset.id);
+      if (!orig) return;
+      const mult = Number(btn.dataset.scale);
+      const label = mult === 1 ? orig.meal_name : `${orig.meal_name} (${mult}×)`;
+      addMealEntry({
+        meal_name: label,
+        total_calories: Math.round(orig.total_calories * mult),
+        protein_g: Math.round(orig.protein_g * mult * 10) / 10,
+        carbs_g: Math.round(orig.carbs_g * mult * 10) / 10,
+        fat_g: Math.round(orig.fat_g * mult * 10) / 10,
+        note: orig.note || ""
+      });
+    });
   });
 
   list.querySelectorAll("[data-del]").forEach((btn) => {
