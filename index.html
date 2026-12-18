@@ -217,31 +217,96 @@
       padding: 18px 8px;
     }
 
-    /* Weekly progress chart */
+    /* Gamified Weekly Progress card */
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #fcd34d;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
     .encouragement {
-      background: rgba(16, 185, 129, 0.10);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      color: #d1fae5;
-      border-radius: 12px;
-      padding: 10px 12px;
+      background: linear-gradient(125deg, #10b981 0%, #0d9488 55%, #2563eb 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 12px 14px;
       font-size: 13px;
-      line-height: 1.4;
+      line-height: 1.45;
       margin: 10px 0 12px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    .encouragement strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+    .encouragement::after {
+      content: "✦  ·  ✧  ·  ✦";
+      position: absolute;
+      right: 12px;
+      top: 8px;
+      font-size: 11px;
+      opacity: 0.45;
+      letter-spacing: 2px;
+      pointer-events: none;
     }
     .chart-section-label {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      margin: 10px 0 6px;
+      margin: 12px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .weight-unlock-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(147, 161, 184, 0.3);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .weight-unlock-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .kcal-bars-wrap {
+      position: relative;
+      padding-top: 22px;
+    }
+    .kcal-target-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 28px;
+      border-top: 1px dashed rgba(147, 161, 184, 0.35);
+      pointer-events: none;
+      z-index: 0;
     }
     .kcal-bars {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 6px;
       align-items: end;
-      height: 78px;
-      padding-top: 6px;
+      height: 82px;
+      position: relative;
+      z-index: 1;
     }
     .kcal-col {
       display: flex;
@@ -250,23 +315,73 @@
       height: 100%;
       justify-content: flex-end;
       gap: 4px;
+      position: relative;
+    }
+    .kcal-star {
+      font-size: 13px;
+      line-height: 1;
+      height: 14px;
+      margin-bottom: 1px;
+      filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.7));
     }
     .kcal-track {
       width: 100%;
-      max-width: 24px;
+      max-width: 26px;
       height: 54px;
-      background: rgba(255,255,255,0.06);
-      border-radius: 6px;
+      background: rgba(255,255,255,0.04);
+      border: 1px dashed rgba(147, 161, 184, 0.25);
+      border-radius: 7px;
       overflow: hidden;
       display: flex;
       align-items: flex-end;
+    }
+    .kcal-track.logged {
+      border-style: solid;
+      border-color: rgba(255,255,255,0.1);
     }
     .kcal-fill {
       width: 100%;
       border-radius: 6px;
       transition: height 0.25s ease;
     }
+    .kcal-fill.on-track {
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+    }
+    .kcal-fill.over {
+      background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+    }
     .kcal-day { font-size: 10px; color: var(--muted); }
+    .kcal-day.today { color: var(--text); font-weight: 700; }
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+    }
+    .badge-pill.gold {
+      background: rgba(250, 204, 21, 0.12);
+      border-color: rgba(250, 204, 21, 0.4);
+      color: #fde047;
+    }
+    .badge-pill.amber {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
     .pace-note {
       font-size: 12px;
       color: var(--muted);
@@ -488,17 +603,27 @@
 
   <!-- Weekly Progress Card -->
   <section class="card" id="weekly-progress-card">
-    <div class="between">
-      <strong>Weekly Progress</strong>
-      <span id="weekly-range" class="muted" style="font-size:12px;">Last 7 days</span>
+    <div class="between" style="flex-wrap:wrap; gap:8px;">
+      <strong>Weekly Progress 🏆</strong>
+      <div class="row" style="gap:8px;">
+        <span id="weekly-range" class="muted" style="font-size:12px;">Last 7 days</span>
+        <span id="streak-pill" class="streak-pill">🔥 0-DAY STREAK</span>
+      </div>
     </div>
-    <div id="encouragement-banner" class="encouragement">Log a meal or weigh-in to start your 7-day trend.</div>
+    <div id="encouragement-banner" class="encouragement">
+      <strong>✨ Ready to roll?</strong>Log a meal or weigh-in to start your 7-day trend.
+    </div>
 
     <div class="chart-section-label">Weight Trend</div>
     <div id="weight-chart-wrap" style="width:100%; min-height:74px;"></div>
 
-    <div class="chart-section-label">Calorie Adherence</div>
-    <div id="kcal-chart-wrap" class="kcal-bars"></div>
+    <div class="chart-section-label">Calorie Adherence 🎯</div>
+    <div class="kcal-bars-wrap">
+      <div class="kcal-target-line" title="Daily target line"></div>
+      <div id="kcal-chart-wrap" class="kcal-bars"></div>
+    </div>
+
+    <div id="badge-row" class="badge-row"></div>
   </section>
 
   <section class="card">

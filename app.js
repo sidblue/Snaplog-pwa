@@ -540,7 +540,11 @@ function renderWeeklyProgress(profile, baseTarget) {
   const weightWrap = document.getElementById("weight-chart-wrap");
   const kcalWrap = document.getElementById("kcal-chart-wrap");
   const banner = document.getElementById("encouragement-banner");
+  const streakPill = document.getElementById("streak-pill");
+  const badgeRow = document.getElementById("badge-row");
   if (!weightWrap || !kcalWrap || !banner) return;
+
+  const firstName = (profile.name || "").trim().split(" ")[0] || "there";
 
   // Build last 7 dates ending on selectedDate
   const days = [];
@@ -549,13 +553,15 @@ function renderWeeklyProgress(profile, baseTarget) {
     const d = new Date(selectedDate + "T12:00:00");
     d.setDate(d.getDate() - i);
     const iso = d.toISOString().slice(0, 10);
-    days.push({ iso, label: dayNames[d.getDay()] });
+    days.push({ iso, label: dayNames[d.getDay()], isToday: i === 0 });
   }
 
-  // 1. Calorie adherence bars
+  // 1. Calorie adherence bars + streak calculation
   let daysLogged = 0;
   let daysOnTrack = 0;
+  const dayStatuses = [];
   kcalWrap.innerHTML = "";
+
   days.forEach((day) => {
     const total = state.meals
       .filter((m) => m.profile === state.activeProfile && m.date === day.iso)
@@ -563,31 +569,58 @@ function renderWeeklyProgress(profile, baseTarget) {
     const bonus = state.activeProfile === "user_a" ? (rideCaloriesByDate[day.iso] || 0) : 0;
     const dayTarget = baseTarget + bonus;
     const pct = total > 0 ? Math.min(100, Math.round((total / dayTarget) * 100)) : 0;
+    const onTrack = total > 0 && total <= dayTarget + 100;
 
     if (total > 0) {
       daysLogged++;
-      if (total <= dayTarget + 100) daysOnTrack++;
+      if (onTrack) daysOnTrack++;
     }
-
-    const color = total === 0
-      ? "rgba(255,255,255,0.08)"
-      : (total <= dayTarget + 100 ? "#10b981" : "#ef4444");
+    dayStatuses.push({ total, onTrack });
 
     const col = document.createElement("div");
     col.className = "kcal-col";
+    const starHtml = onTrack ? `<div class="kcal-star" title="On target!">🌟</div>` : `<div class="kcal-star"></div>`;
+    const fillClass = total === 0 ? "" : (onTrack ? "on-track" : "over");
     col.innerHTML = `
-      <div class="kcal-track" title="${Math.round(total)} / ${dayTarget} kcal">
-        <div class="kcal-fill" style="height:${pct}%; background:${color};"></div>
+      ${starHtml}
+      <div class="kcal-track ${total > 0 ? "logged" : ""}" title="${Math.round(total)} / ${dayTarget} kcal">
+        <div class="kcal-fill ${fillClass}" style="height:${pct}%;"></div>
       </div>
-      <div class="kcal-day">${day.label}</div>
+      <div class="kcal-day ${day.isToday ? "today" : ""}">${day.label}</div>
     `;
     kcalWrap.appendChild(col);
   });
 
-  // 2. Weight trend SVG (uses latest weigh-ins up to 7 points)
+  // Compute current consecutive streak ending on selectedDate
+  let streak = 0;
+  for (let i = dayStatuses.length - 1; i >= 0; i--) {
+    if (dayStatuses[i].onTrack) streak++;
+    else break;
+  }
+
+  if (streakPill) {
+    streakPill.textContent = `🔥 ${streak}-DAY STREAK`;
+    streakPill.style.opacity = streak > 0 ? "1" : "0.55";
+  }
+
+  // 2. Weight trend SVG (or unlocking teaser card)
   const wList = (state.weights[state.activeProfile] || []).slice(-7);
   if (wList.length < 2) {
-    weightWrap.innerHTML = `<div class="muted" style="font-size:12px; padding:12px 0;">Log at least 2 weigh-ins in Profile to plot your weight trend line.</div>`;
+    const needed = Math.max(1, 2 - wList.length);
+    weightWrap.innerHTML = `
+      <div class="weight-unlock-box">
+        <div style="flex:1; min-width:0;">
+          <div class="weight-unlock-title">📈 Weight Trend Unlocking... ⚖️</div>
+          <div class="muted" style="font-size:12px;">Log ${needed} more weigh-in${needed > 1 ? "s" : ""} in Profile to draw your downward curve! ✨</div>
+        </div>
+        <svg viewBox="0 0 90 36" style="width:90px; height:36px; flex-shrink:0; opacity:0.85;">
+          <path d="M4 8 Q 22 22, 40 16 T 82 26" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>
+          <circle cx="4" cy="8" r="2.5" fill="#38bdf8"/>
+          <circle cx="40" cy="16" r="2.5" fill="#38bdf8"/>
+          <circle cx="82" cy="26" r="3" fill="#34d399"/>
+        </svg>
+      </div>
+    `;
   } else {
     const minKg = Math.min(...wList.map((w) => w.kg)) - 0.5;
     const maxKg = Math.max(...wList.map((w) => w.kg)) + 0.5;
@@ -599,7 +632,7 @@ function renderWeeklyProgress(profile, baseTarget) {
       return { x, y, kg: w.kg, date: w.date.slice(5) };
     });
     const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-    const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#10b981" />`).join("");
+    const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#34d399" />`).join("");
     const labels = pts.map((p, idx) => {
       if (idx === 0 || idx === pts.length - 1) {
         return `<text x="${p.x.toFixed(1)}" y="${H - 2}" font-size="9" fill="#93a1b8" text-anchor="middle">${p.kg.toFixed(1)}kg</text>`;
@@ -616,20 +649,40 @@ function renderWeeklyProgress(profile, baseTarget) {
     `;
   }
 
-  // 3. Encouragement line
+  // 3. Vibrant encouragement banner
   if (wList.length >= 2) {
     const delta = wList[wList.length - 1].kg - wList[0].kg;
     if (delta <= -0.3) {
-      banner.textContent = `Down ${Math.abs(delta).toFixed(1)} kg across your recent weigh-ins — steady progress toward your goal.`;
+      banner.innerHTML = `<strong>✨ Down ${Math.abs(delta).toFixed(1)} kg, ${firstName}! 🚀</strong>Steady progress toward your goal — keep the streak rolling.`;
     } else if (Math.abs(delta) < 0.3) {
-      banner.textContent = `Weight is holding steady (${delta >= 0 ? "+" : ""}${delta.toFixed(1)} kg) — often just water or salt. ${daysOnTrack}/${daysLogged || 1} logged days on target!`;
+      banner.innerHTML = `<strong>💪 Holding steady (${delta >= 0 ? "+" : ""}${delta.toFixed(1)} kg)</strong>Often just water or salt. ${daysOnTrack}/${daysLogged || 1} logged days on target!`;
     } else {
-      banner.textContent = `Up ${delta.toFixed(1)} kg recently — normal daily swings happen. Focus on the next meal and keep logging.`;
+      banner.innerHTML = `<strong>🌱 Stay the course, ${firstName}</strong>Up ${delta.toFixed(1)} kg recently — normal daily swings happen. Focus on the next meal!`;
     }
+  } else if (daysLogged > 0 && daysOnTrack > 0) {
+    banner.innerHTML = `<strong>✨ ${daysOnTrack}/${daysLogged} day${daysLogged > 1 ? "s" : ""} on target! You're crushing it, ${firstName}! 🚀</strong>Consistency beats perfection!`;
   } else if (daysLogged > 0) {
-    banner.textContent = `${daysOnTrack}/${daysLogged} logged days within target this week. Consistency beats perfection!`;
+    banner.innerHTML = `<strong>👍 Logged ${daysLogged} day${daysLogged > 1 ? "s" : ""} this week</strong>Tracking is half the battle — tomorrow is a fresh bar!`;
   } else {
-    banner.textContent = "Log a meal or weigh-in to start your 7-day progress trend.";
+    banner.innerHTML = `<strong>✨ Ready to roll, ${firstName}?</strong>Log a meal or weigh-in to start your 7-day trend.`;
+  }
+
+  // 4. Achievement badge pills
+  if (badgeRow) {
+    const pills = [];
+    if (daysOnTrack > 0) {
+      pills.push(`<span class="badge-pill gold">★ Consistency Star</span>`);
+    }
+    if (streak > 0) {
+      pills.push(`<span class="badge-pill amber">⚡ Streak Active</span>`);
+    }
+    if (daysLogged >= 5) {
+      pills.push(`<span class="badge-pill gold">🏆 5+ Days Logged</span>`);
+    }
+    if (!pills.length) {
+      pills.push(`<span class="badge-pill">☆ Log today to earn your first badge</span>`);
+    }
+    badgeRow.innerHTML = pills.join("");
   }
 }
 
