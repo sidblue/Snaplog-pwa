@@ -197,6 +197,71 @@
       padding: 18px 8px;
     }
 
+    /* Weekly progress chart */
+    .encouragement {
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #d1fae5;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      margin: 10px 0 12px;
+    }
+    .chart-section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+    .kcal-bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 78px;
+      padding-top: 6px;
+    }
+    .kcal-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .kcal-track {
+      width: 100%;
+      max-width: 24px;
+      height: 54px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+    .kcal-fill {
+      width: 100%;
+      border-radius: 6px;
+      transition: height 0.25s ease;
+    }
+    .kcal-day { font-size: 10px; color: var(--muted); }
+    .pace-note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+    .pace-note.warn {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
     .fab-bar {
       position: fixed;
       left: 50%;
@@ -319,6 +384,7 @@
       <span id="weight-summary"></span>
       <span id="macro-note"></span>
     </div>
+    <div id="goal-pace-summary" class="muted" style="margin-top:4px; font-size:12px;"></div>
     <div id="last-workout" class="muted" style="margin-top:6px; font-size:12px;"></div>
   </section>
 
@@ -331,6 +397,21 @@
       <button id="add-water-btn" class="btn secondary small" type="button">+250ml</button>
     </div>
     <div class="water-bar"><div id="water-fill" class="water-fill"></div></div>
+  </section>
+
+  <!-- Weekly Progress Card -->
+  <section class="card" id="weekly-progress-card">
+    <div class="between">
+      <strong>Weekly Progress</strong>
+      <span id="weekly-range" class="muted" style="font-size:12px;">Last 7 days</span>
+    </div>
+    <div id="encouragement-banner" class="encouragement">Log a meal or weigh-in to start your 7-day trend.</div>
+
+    <div class="chart-section-label">Weight Trend</div>
+    <div id="weight-chart-wrap" style="width:100%; min-height:74px;"></div>
+
+    <div class="chart-section-label">Calorie Adherence</div>
+    <div id="kcal-chart-wrap" class="kcal-bars"></div>
   </section>
 
   <section class="card">
@@ -459,6 +540,10 @@
           <input id="prof-target-weight" type="number" step="0.1" />
         </div>
         <div class="field">
+          <label for="prof-target-date">Target date (optional)</label>
+          <input id="prof-target-date" type="date" />
+        </div>
+        <div class="field">
           <label for="prof-activity">Activity</label>
           <select id="prof-activity">
             <option value="1.2">Sedentary</option>
@@ -483,6 +568,7 @@
           <input id="prof-override" type="number" placeholder="Leave blank for auto" />
         </div>
       </div>
+      <div id="pace-preview" class="pace-note" style="display:none; margin-bottom:10px;"></div>
       <div id="weight-history" class="muted" style="margin-bottom:10px; font-size:12px;"></div>
       <button id="save-profile-btn" class="btn" type="button" style="width:100%;">Save Profile</button>
     </div>

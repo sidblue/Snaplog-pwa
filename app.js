@@ -11,6 +11,7 @@ const PERSON_2_DEFAULTS = {
   heightCm: 168,
   weightKg: 68,
   targetWeightKg: 60,
+  targetDate: "",
   activity: 1.55,
   deficit: 400,
   macroStyle: "uk_loss",
@@ -52,7 +53,7 @@ function defaultState() {
     profiles: {
       user_a: {
         name: "Person 1", age: 45, sex: "male", heightCm: 178,
-        weightKg: 83, targetWeightKg: 73, activity: 1.55,
+        weightKg: 83, targetWeightKg: 73, targetDate: "", activity: 1.55,
         deficit: 500, macroStyle: "uk_loss", overrideKcal: null
       },
       user_b: { ...PERSON_2_DEFAULTS }
@@ -147,6 +148,28 @@ function calcMacroTargets(kcal, profile) {
   const fat = Math.min(fatCap, Math.max(45, Math.round((kcal * 0.28) / 9)));
   const carb = Math.max(60, Math.round((kcal - pro * 4 - fat * 9) / 4));
   return { pro, carb, fat, label: "UK loss (1.6g/kg P)" };
+}
+
+function calcGoalPace(currKg, targetKg, targetDateStr, dailyDeficit) {
+  if (!targetDateStr) return null;
+  const diff = Number(currKg) - Number(targetKg);
+  if (diff <= 0) return { text: "At or below goal weight — ready for maintenance.", warn: false };
+  const now = new Date(todayISO() + "T12:00:00");
+  const end = new Date(targetDateStr + "T12:00:00");
+  const days = Math.round((end - now) / 86400000);
+  if (days <= 0) return { text: "Target date is in the past — pick a future date.", warn: true };
+  const weeks = Math.max(1, days / 7);
+  const kgPerWeek = diff / weeks;
+  const plannedPerWeek = Math.max(0, (Number(dailyDeficit) || 0) * 7 / 7700);
+  const warn = kgPerWeek > 0.9;
+  const paceStr = `~${kgPerWeek.toFixed(2)} kg/wk needed (${Math.round(days)} days left)`;
+  if (warn) {
+    return { text: `${paceStr} — aggressive pace, consider pushing date out.`, warn: true };
+  }
+  return {
+    text: `${paceStr} · current deficit ≈ ${plannedPerWeek.toFixed(2)} kg/wk.`,
+    warn: false
+  };
 }
 
 const profileSelect = document.getElementById("profile-select");
@@ -251,6 +274,27 @@ profileSelect.addEventListener("change", (e) => {
   syncRideCalories(selectedDate);
 });
 
+function updatePacePreview() {
+  const el = document.getElementById("pace-preview");
+  if (!el) return;
+  const curr = document.getElementById("prof-weight").value;
+  const targ = document.getElementById("prof-target-weight").value;
+  const tDate = document.getElementById("prof-target-date").value;
+  const def = document.getElementById("prof-deficit").value;
+  const pace = calcGoalPace(curr, targ, tDate, def);
+  if (!pace) {
+    el.style.display = "none";
+    return;
+  }
+  el.style.display = "block";
+  el.textContent = pace.text;
+  el.className = pace.warn ? "pace-note warn" : "pace-note";
+}
+
+["prof-weight", "prof-target-weight", "prof-target-date", "prof-deficit"].forEach((id) => {
+  document.getElementById(id)?.addEventListener("input", updatePacePreview);
+});
+
 function syncProfileForm() {
   const p = state.profiles[state.activeProfile];
   profileSelect.options[0].textContent = state.profiles.user_a.name || "Person 1";
@@ -262,10 +306,12 @@ function syncProfileForm() {
   document.getElementById("prof-height").value = p.heightCm || "";
   document.getElementById("prof-weight").value = p.weightKg || "";
   document.getElementById("prof-target-weight").value = p.targetWeightKg || "";
+  document.getElementById("prof-target-date").value = p.targetDate || "";
   document.getElementById("prof-activity").value = String(p.activity || 1.55);
   document.getElementById("prof-deficit").value = String(p.deficit ?? 500);
   document.getElementById("prof-macro-style").value = p.macroStyle || "uk_loss";
   document.getElementById("prof-override").value = p.overrideKcal || "";
+  updatePacePreview();
 }
 
 document.getElementById("save-profile-btn").addEventListener("click", () => {
@@ -277,6 +323,7 @@ document.getElementById("save-profile-btn").addEventListener("click", () => {
   p.heightCm = Number(document.getElementById("prof-height").value) || 170;
   p.weightKg = Number(document.getElementById("prof-weight").value) || 70;
   p.targetWeightKg = Number(document.getElementById("prof-target-weight").value) || p.weightKg;
+  p.targetDate = document.getElementById("prof-target-date").value || "";
   p.activity = Number(document.getElementById("prof-activity").value) || 1.55;
   p.deficit = Number(document.getElementById("prof-deficit").value) || 0;
   p.macroStyle = document.getElementById("prof-macro-style").value || "uk_loss";
@@ -287,7 +334,7 @@ document.getElementById("save-profile-btn").addEventListener("click", () => {
   const filtered = list.filter((w) => w.date !== selectedDate);
   filtered.push({ date: selectedDate, kg: p.weightKg });
   filtered.sort((a, b) => a.date.localeCompare(b.date));
-  state.weights[id] = filtered.slice(-30);
+  state.weights[id] = filtered.slice(-60);
 
   saveState();
   pushWeightToIntervals(selectedDate, p.weightKg);
@@ -489,6 +536,103 @@ document.getElementById("add-water-btn").addEventListener("click", () => {
   render();
 });
 
+function renderWeeklyProgress(profile, baseTarget) {
+  const weightWrap = document.getElementById("weight-chart-wrap");
+  const kcalWrap = document.getElementById("kcal-chart-wrap");
+  const banner = document.getElementById("encouragement-banner");
+  if (!weightWrap || !kcalWrap || !banner) return;
+
+  // Build last 7 dates ending on selectedDate
+  const days = [];
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(selectedDate + "T12:00:00");
+    d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    days.push({ iso, label: dayNames[d.getDay()] });
+  }
+
+  // 1. Calorie adherence bars
+  let daysLogged = 0;
+  let daysOnTrack = 0;
+  kcalWrap.innerHTML = "";
+  days.forEach((day) => {
+    const total = state.meals
+      .filter((m) => m.profile === state.activeProfile && m.date === day.iso)
+      .reduce((acc, m) => acc + (Number(m.total_calories) || 0), 0);
+    const bonus = state.activeProfile === "user_a" ? (rideCaloriesByDate[day.iso] || 0) : 0;
+    const dayTarget = baseTarget + bonus;
+    const pct = total > 0 ? Math.min(100, Math.round((total / dayTarget) * 100)) : 0;
+
+    if (total > 0) {
+      daysLogged++;
+      if (total <= dayTarget + 100) daysOnTrack++;
+    }
+
+    const color = total === 0
+      ? "rgba(255,255,255,0.08)"
+      : (total <= dayTarget + 100 ? "#10b981" : "#ef4444");
+
+    const col = document.createElement("div");
+    col.className = "kcal-col";
+    col.innerHTML = `
+      <div class="kcal-track" title="${Math.round(total)} / ${dayTarget} kcal">
+        <div class="kcal-fill" style="height:${pct}%; background:${color};"></div>
+      </div>
+      <div class="kcal-day">${day.label}</div>
+    `;
+    kcalWrap.appendChild(col);
+  });
+
+  // 2. Weight trend SVG (uses latest weigh-ins up to 7 points)
+  const wList = (state.weights[state.activeProfile] || []).slice(-7);
+  if (wList.length < 2) {
+    weightWrap.innerHTML = `<div class="muted" style="font-size:12px; padding:12px 0;">Log at least 2 weigh-ins in Profile to plot your weight trend line.</div>`;
+  } else {
+    const minKg = Math.min(...wList.map((w) => w.kg)) - 0.5;
+    const maxKg = Math.max(...wList.map((w) => w.kg)) + 0.5;
+    const range = Math.max(0.5, maxKg - minKg);
+    const W = 320, H = 74, padX = 18, padY = 14;
+    const pts = wList.map((w, idx) => {
+      const x = padX + (idx / (wList.length - 1)) * (W - padX * 2);
+      const y = padY + (1 - (w.kg - minKg) / range) * (H - padY * 2);
+      return { x, y, kg: w.kg, date: w.date.slice(5) };
+    });
+    const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#10b981" />`).join("");
+    const labels = pts.map((p, idx) => {
+      if (idx === 0 || idx === pts.length - 1) {
+        return `<text x="${p.x.toFixed(1)}" y="${H - 2}" font-size="9" fill="#93a1b8" text-anchor="middle">${p.kg.toFixed(1)}kg</text>`;
+      }
+      return "";
+    }).join("");
+
+    weightWrap.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:74px; display:block;">
+        <polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />
+        ${dots}
+        ${labels}
+      </svg>
+    `;
+  }
+
+  // 3. Encouragement line
+  if (wList.length >= 2) {
+    const delta = wList[wList.length - 1].kg - wList[0].kg;
+    if (delta <= -0.3) {
+      banner.textContent = `Down ${Math.abs(delta).toFixed(1)} kg across your recent weigh-ins — steady progress toward your goal.`;
+    } else if (Math.abs(delta) < 0.3) {
+      banner.textContent = `Weight is holding steady (${delta >= 0 ? "+" : ""}${delta.toFixed(1)} kg) — often just water or salt. ${daysOnTrack}/${daysLogged || 1} logged days on target!`;
+    } else {
+      banner.textContent = `Up ${delta.toFixed(1)} kg recently — normal daily swings happen. Focus on the next meal and keep logging.`;
+    }
+  } else if (daysLogged > 0) {
+    banner.textContent = `${daysOnTrack}/${daysLogged} logged days within target this week. Consistency beats perfection!`;
+  } else {
+    banner.textContent = "Log a meal or weigh-in to start your 7-day progress trend.";
+  }
+}
+
 function renderIdeas(remKcal = 2000) {
   const list = document.getElementById("idea-list");
   const ideas = UK_MEAL_IDEAS[activeSlot] || [];
@@ -521,8 +665,9 @@ function renderIdeas(remKcal = 2000) {
 function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
+  const baseTarget = calcTargetKcal(profile);
   const rideBonus = state.activeProfile === "user_a" ? (rideCaloriesByDate[selectedDate] || 0) : 0;
-  const targetKcal = calcTargetKcal(profile) + rideBonus;
+  const targetKcal = baseTarget + rideBonus;
   const macroTargets = calcMacroTargets(targetKcal, profile);
 
   const dayMeals = state.meals.filter((m) => m.profile === state.activeProfile && m.date === selectedDate);
@@ -624,6 +769,12 @@ function render() {
     `Now ${currKg.toFixed(1)}kg · Goal ${targKg.toFixed(1)}kg (${diffKg > 0 ? `-${diffKg}kg` : "at goal"})`;
   document.getElementById("macro-note").textContent = macroTargets.label;
 
+  const paceEl = document.getElementById("goal-pace-summary");
+  if (paceEl) {
+    const pace = calcGoalPace(currKg, targKg, profile.targetDate, profile.deficit);
+    paceEl.textContent = pace ? pace.text : "";
+  }
+
   const wKey = `${state.activeProfile}:${selectedDate}`;
   const ml = (state.water[wKey] || 0) * 250;
   document.getElementById("water-count").textContent = `${ml} / ${WATER_GOAL_ML}ml`;
@@ -645,6 +796,7 @@ function render() {
     }
   }
 
+  renderWeeklyProgress(profile, baseTarget);
   document.getElementById("idea-fit").textContent = rem >= 0 ? `${rem} kcal left` : "Over target";
   renderIdeas(rem);
 }
