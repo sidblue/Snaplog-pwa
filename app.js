@@ -1,5 +1,4 @@
 const API_ENDPOINT = "https://snaplog-ai.simonhillblue.workers.dev";
-
 const STORAGE_KEY = "snaplog_v2";
 const RING_CIRC = 2 * Math.PI * 72; // 452.39
 const WATER_GOAL_ML = 2000;
@@ -68,6 +67,35 @@ let state = loadState();
 let selectedDate = todayISO();
 let activeSlot = "breakfast";
 let compressedBase64 = null;
+let rideCaloriesByDate = {};
+let lastWorkout = null;
+
+async function syncRideCalories(date) {
+  if (state.activeProfile !== "user_a") return;
+  try {
+    const res = await fetch(`${API_ENDPOINT}/intervals/ride?date=${date}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    rideCaloriesByDate[date] = Number(data.rideKcal) || 0;
+    lastWorkout = data.lastWorkout || null;
+    render();
+  } catch {
+    // Fail silently if offline
+  }
+}
+
+async function pushWeightToIntervals(date, weightKg) {
+  if (state.activeProfile !== "user_a") return;
+  try {
+    await fetch(`${API_ENDPOINT}/intervals/weight`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date, weightKg }),
+    });
+  } catch {
+    // Fail silently if offline
+  }
+}
 
 function loadState() {
   try {
@@ -161,12 +189,17 @@ function shiftDate(days) {
   d.setDate(d.getDate() + days);
   selectedDate = d.toISOString().slice(0, 10);
   render();
+  syncRideCalories(selectedDate);
 }
 
 document.getElementById("prev-day").addEventListener("click", () => shiftDate(-1));
 document.getElementById("next-day").addEventListener("click", () => shiftDate(1));
 logDateInput.addEventListener("change", (e) => {
-  if (e.target.value) { selectedDate = e.target.value; render(); }
+  if (e.target.value) {
+    selectedDate = e.target.value;
+    render();
+    syncRideCalories(selectedDate);
+  }
 });
 
 profileSelect.addEventListener("change", (e) => {
@@ -174,6 +207,7 @@ profileSelect.addEventListener("change", (e) => {
   saveState();
   syncProfileForm();
   render();
+  syncRideCalories(selectedDate);
 });
 
 function syncProfileForm() {
@@ -215,6 +249,7 @@ document.getElementById("save-profile-btn").addEventListener("click", () => {
   state.weights[id] = filtered.slice(-30);
 
   saveState();
+  pushWeightToIntervals(selectedDate, p.weightKg);
   syncProfileForm();
   render();
   closeModal(profileModal);
@@ -347,7 +382,8 @@ function renderIdeas(remKcal = 2000) {
 function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
-  const targetKcal = calcTargetKcal(profile);
+  const rideBonus = state.activeProfile === "user_a" ? (rideCaloriesByDate[selectedDate] || 0) : 0;
+  const targetKcal = calcTargetKcal(profile) + rideBonus;
   const macroTargets = calcMacroTargets(targetKcal, profile);
 
   const dayMeals = state.meals.filter((m) => m.profile === state.activeProfile && m.date === selectedDate);
@@ -429,9 +465,21 @@ function render() {
     ? "Recent weights: " + wList.slice(-5).map((w) => `${w.date.slice(5)} ${w.kg}kg`).join(" · ")
     : "No weight entries yet.";
 
+  const lwEl = document.getElementById("last-workout");
+  if (lwEl) {
+    if (state.activeProfile === "user_a" && lastWorkout) {
+      lwEl.textContent = `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`;
+    } else if (state.activeProfile === "user_a") {
+      lwEl.textContent = "Last workout: none in the last 14 days";
+    } else {
+      lwEl.textContent = "";
+    }
+  }
+
   document.getElementById("idea-fit").textContent = rem >= 0 ? `${rem} kcal left` : "Over target";
   renderIdeas(rem);
 }
 
 syncProfileForm();
 render();
+syncRideCalories(selectedDate);
