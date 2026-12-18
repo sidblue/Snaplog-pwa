@@ -3,6 +3,20 @@ const STORAGE_KEY = "snaplog_v2";
 const RING_CIRC = 2 * Math.PI * 72; // 452.39
 const WATER_GOAL_ML = 2000;
 
+// Edit PERSON_2_DEFAULTS below before sharing a pre-configured copy with your girlfriend.
+const PERSON_2_DEFAULTS = {
+  name: "Person 2",
+  age: 40,
+  sex: "female",
+  heightCm: 168,
+  weightKg: 68,
+  targetWeightKg: 60,
+  activity: 1.55,
+  deficit: 400,
+  macroStyle: "uk_loss",
+  overrideKcal: null
+};
+
 const UK_MEAL_IDEAS = {
   breakfast: [
     { name: "Porridge with skimmed milk & berries", cal: 340, pro: 15, carb: 52, fat: 7, note: "UK breakfast" },
@@ -29,19 +43,19 @@ const UK_MEAL_IDEAS = {
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 function defaultState() {
+  const initialProfile = new URLSearchParams(window.location.search).get("profile") === "user_b"
+    ? "user_b"
+    : "user_a";
+
   return {
-    activeProfile: "user_a",
+    activeProfile: initialProfile,
     profiles: {
       user_a: {
         name: "Person 1", age: 45, sex: "male", heightCm: 178,
         weightKg: 83, targetWeightKg: 73, activity: 1.55,
         deficit: 500, macroStyle: "uk_loss", overrideKcal: null
       },
-      user_b: {
-        name: "Person 2", age: 40, sex: "female", heightCm: 168,
-        weightKg: 68, targetWeightKg: 60, activity: 1.55,
-        deficit: 400, macroStyle: "uk_loss", overrideKcal: null
-      }
+      user_b: { ...PERSON_2_DEFAULTS }
     },
     weights: { user_a: [], user_b: [] },
     meals: [],
@@ -59,9 +73,14 @@ function loadState() {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!raw) return defaultState();
     const base = defaultState();
+    const queryProfile = new URLSearchParams(window.location.search).get("profile");
+    const activeProfile = (queryProfile === "user_a" || queryProfile === "user_b")
+      ? queryProfile
+      : (raw.activeProfile || base.activeProfile);
     return {
       ...base,
       ...raw,
+      activeProfile,
       profiles: {
         user_a: { ...base.profiles.user_a, ...(raw.profiles?.user_a || {}) },
         user_b: { ...base.profiles.user_b, ...(raw.profiles?.user_b || {}) }
@@ -92,7 +111,6 @@ function calcMacroTargets(kcal, profile) {
       label: "Balanced 30/40/30"
     };
   }
-  // UK weight-loss guide: ~1.6g/kg protein (for satiety/lean mass), fat capped <=35% kcal, carbs = remainder
   const weightRef = Number(profile.targetWeightKg) || Number(profile.weightKg) || 70;
   const pro = Math.max(55, Math.round(weightRef * 1.6));
   const fatCap = Math.floor((kcal * 0.35) / 9);
