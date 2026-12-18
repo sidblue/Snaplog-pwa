@@ -331,6 +331,92 @@ analyzeBtn.addEventListener("click", async () => {
   }
 });
 
+// ---------------------------------------------------------
+// MANUAL FOOD SEARCH: Open Food Facts (UK) + Gemini AI Text
+// ---------------------------------------------------------
+const searchInput = document.getElementById("food-search-input");
+const searchStatus = document.getElementById("search-status");
+const searchResults = document.getElementById("search-results");
+
+function fillManualForm(item) {
+  document.getElementById("man-name").value = item.meal_name || "";
+  document.getElementById("man-cal").value = Math.round(item.total_calories || 0);
+  document.getElementById("man-pro").value = Math.round((item.protein_g || 0) * 10) / 10;
+  document.getElementById("man-carb").value = Math.round((item.carbs_g || 0) * 10) / 10;
+  document.getElementById("man-fat").value = Math.round((item.fat_g || 0) * 10) / 10;
+  if (searchResults) searchResults.innerHTML = "";
+  if (searchStatus) searchStatus.textContent = "Filled — tweak portion if needed, then Save.";
+}
+
+document.getElementById("search-db-btn")?.addEventListener("click", async () => {
+  const q = searchInput?.value.trim();
+  if (!q) return;
+  searchStatus.textContent = "Searching Open Food Facts (UK)...";
+  searchResults.innerHTML = "";
+
+  try {
+    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=6&fields=product_name,brands,serving_size,nutriments`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const products = (data.products || []).filter((p) => p.product_name && p.nutriments);
+
+    if (!products.length) {
+      searchStatus.textContent = "No packaged matches — try Ask AI instead.";
+      return;
+    }
+
+    searchStatus.textContent = "Tap a match (values shown per serving or 100g):";
+    products.forEach((p) => {
+      const n = p.nutriments;
+      const hasServing = n["energy-kcal_serving"] != null;
+      const cal = hasServing ? n["energy-kcal_serving"] : (n["energy-kcal_100g"] || 0);
+      const pro = hasServing ? n.proteins_serving : (n.proteins_100g || 0);
+      const carb = hasServing ? n.carbohydrates_serving : (n.carbohydrates_100g || 0);
+      const fat = hasServing ? n.fat_serving : (n.fat_100g || 0);
+      const basis = hasServing ? (p.serving_size || "serving") : "100g";
+      const label = p.brands ? `${p.product_name} (${p.brands.split(",")[0]})` : p.product_name;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn secondary small";
+      btn.style.cssText = "text-align:left; width:100%; justify-content:space-between; display:flex; padding:8px 10px;";
+      btn.innerHTML = `<span>${label} · ${basis}</span><span>${Math.round(cal)} kcal</span>`;
+      btn.addEventListener("click", () => {
+        fillManualForm({
+          meal_name: `${label} (${basis})`,
+          total_calories: cal,
+          protein_g: pro,
+          carbs_g: carb,
+          fat_g: fat,
+        });
+      });
+      searchResults.appendChild(btn);
+    });
+  } catch {
+    searchStatus.textContent = "Search failed — try Ask AI instead.";
+  }
+});
+
+document.getElementById("search-ai-btn")?.addEventListener("click", async () => {
+  const q = searchInput?.value.trim();
+  if (!q) return;
+  searchStatus.textContent = "Asking AI...";
+  searchResults.innerHTML = "";
+
+  try {
+    const res = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: q }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    fillManualForm(data);
+  } catch {
+    searchStatus.textContent = "AI lookup failed — check Worker deployment.";
+  }
+});
+
 document.getElementById("save-manual-btn").addEventListener("click", () => {
   addMealEntry({
     meal_name: document.getElementById("man-name").value.trim() || "Manual entry",
@@ -340,6 +426,9 @@ document.getElementById("save-manual-btn").addEventListener("click", () => {
     fat_g: document.getElementById("man-fat").value
   });
   ["man-name", "man-cal", "man-pro", "man-carb", "man-fat"].forEach((id) => (document.getElementById(id).value = ""));
+  if (searchInput) searchInput.value = "";
+  if (searchResults) searchResults.innerHTML = "";
+  if (searchStatus) searchStatus.textContent = "";
   closeModal(manualModal);
 });
 
