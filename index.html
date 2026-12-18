@@ -1,130 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
   <title>SnapLog</title>
-
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#090d16">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-
+  <link rel="manifest" href="manifest.webmanifest" />
   <style>
     :root {
-      --bg: #090d16;
-      --surface: rgba(23, 32, 50, 0.72);
-      --surface-solid: #111827;
+      --bg: #0b1220;
+      --card: #121c2e;
+      --card-2: #172338;
       --border: rgba(255, 255, 255, 0.08);
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --text: #f3f6fb;
+      --muted: #93a1b8;
       --accent: #3b82f6;
       --pro: #10b981;
       --carb: #38bdf8;
       --fat: #f59e0b;
       --danger: #ef4444;
+      --radius: 18px;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #131d33 0%, var(--bg) 52%);
-      color: var(--text);
-      margin: 0;
-      padding: 16px 16px 104px;
-      max-width: 500px;
-      margin-inline: auto;
-      min-height: 100vh;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 14px 96px;
     }
 
-    .glass {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      padding: 16px;
-      margin-bottom: 14px;
-    }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .muted { color: var(--muted); font-size: 13px; }
 
-    .row { display: flex; align-items: center; gap: 8px; }
-    .between { justify-content: space-between; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .muted { color: var(--muted); font-size: 0.78rem; }
-
-    /* Header */
-    .header { margin-bottom: 14px; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand img { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); }
-    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
-
-    .pill-select {
-      appearance: none;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text);
-      display: inline-flex;
+    .topbar {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1rem;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
-    /* Date bar */
+    select, input, button {
+      font: inherit;
+      color: var(--text);
+    }
+
+    select, input[type="text"], input[type="number"], input[type="date"] {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn.secondary {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn.small {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 999px;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
     .date-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .date-input {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      text-align: center;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
-    /* Hero Ring */
-    .hero { text-align: center; padding: 18px 16px 16px; }
     .ring-wrap {
+      display: flex;
+      justify-content: center;
       position: relative;
-      width: 176px;
-      height: 176px;
-      margin: 4px auto 14px;
+      margin: 4px 0 14px;
     }
-    .ring-wrap svg { transform: rotate(-90deg); width: 176px; height: 176px; }
-    .ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 13; }
-    .ring-fg {
-      fill: none;
-      stroke: #10b981;
-      stroke-width: 13;
-      stroke-linecap: round;
-      stroke-dasharray: 452.39;
-      stroke-dashoffset: 452.39;
-      transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
-    }
+    .ring-wrap svg { width: 176px; height: 176px; transform: rotate(-90deg); }
     .ring-center {
       position: absolute;
       inset: 0;
@@ -132,442 +118,373 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      text-align: center;
+      pointer-events: none;
     }
-    .ring-num { font-size: 2.15rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-    .ring-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .ring-sub { font-size: 0.72rem; color: #64748b; margin-top: 6px; }
+    #rem-cal { font-size: 38px; font-weight: 700; line-height: 1.05; }
+    #rem-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .ring-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
-    /* Macro pills */
-    .macro-card {
-      background: rgba(9, 13, 22, 0.45);
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .macro-box {
+      background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px;
-      text-align: left;
     }
-    .macro-card .label { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--muted); }
+    .macro-name { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-    .macro-card strong { display: block; font-size: 1rem; margin: 4px 0 2px; }
-    .macro-target { font-size: 0.68rem; color: var(--muted); margin-bottom: 6px; }
-    .mini-bar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
-    .mini-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .macro-val { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
+    .macro-target { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.25s ease; }
 
-    /* Goal strip */
-    .goal-strip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
+    .water-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .water-fill { height: 100%; width: 0%; background: var(--carb); border-radius: 99px; transition: width 0.25s ease; }
 
-    /* Water strip */
-    .water-strip { padding: 12px 16px; }
-    .water-bar { height: 6px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; margin-top: 8px; }
-    .water-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #3b82f6); border-radius: 999px; transition: width 0.25s ease; }
-
-    /* UK Meal Suggestions */
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
     .chip {
-      background: rgba(255, 255, 255, 0.06);
+      background: var(--card-2);
       border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
-    .chip.active {
-      background: rgba(59, 130, 246, 0.22);
-      border-color: rgba(59, 130, 246, 0.5);
-      color: var(--text);
-    }
-    .idea-card {
-      background: rgba(9, 13, 22, 0.45);
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .idea-card, .meal-item {
+      background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 11px 12px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
       margin-bottom: 8px;
     }
-    .idea-card:last-child { margin-bottom: 0; }
-    .idea-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
-    .idea-meta { font-size: 0.73rem; color: var(--muted); }
+    .idea-title, .meal-title { font-size: 14px; font-weight: 600; }
+    .idea-meta, .meal-macros { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    /* Meals */
-    .meal-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .meal-item:last-child { border-bottom: none; padding-bottom: 2px; }
-    .meal-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
-    .meal-macros { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); }
     .cal-pill {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
+      background: rgba(255,255,255,0.08);
       border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.85rem;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
       white-space: nowrap;
     }
     .del-btn {
       background: transparent;
       border: none;
-      color: #64748b;
-      font-size: 1.15rem;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1;
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 2px 6px;
     }
     .empty-state {
       text-align: center;
-      padding: 20px 10px;
       color: var(--muted);
-      font-size: 0.86rem;
+      font-size: 13px;
+      padding: 18px 8px;
     }
 
-    /* Buttons & Inputs */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 100%;
-      padding: 12px 16px;
-      background: var(--accent);
-      color: white;
-      border: none;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn.secondary { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); }
-    .btn.small { width: auto; padding: 6px 12px; font-size: 0.8rem; border-radius: 999px; }
-    .btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
-
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(9, 13, 22, 0.75);
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    label.field { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
-
-    /* Bottom Floating Dock */
-    .dock {
+    .fab-bar {
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: 18px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
       display: flex;
-      align-items: center;
       gap: 10px;
-      padding: 8px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
       z-index: 20;
     }
-    .dock-snap {
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
-      color: white;
-      padding: 12px 22px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.94rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      white-space: nowrap;
-      border: none;
-    }
-    .dock-manual {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      padding: 12px 16px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      border: 1px solid var(--border);
-      cursor: pointer;
-      white-space: nowrap;
+    .fab-bar label, .fab-bar button {
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
     }
 
-    /* Slide-up Sheets / Modals */
-    .backdrop {
+    .modal {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
-      backdrop-filter: blur(4px);
+      background: rgba(4, 8, 16, 0.72);
       display: none;
       align-items: flex-end;
       justify-content: center;
       z-index: 50;
       padding: 12px;
     }
-    .backdrop.open { display: flex; }
-    .sheet {
+    .modal.open { display: flex; }
+    .modal-card {
       width: 100%;
-      max-width: 480px;
-      background: var(--surface-solid);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 18px;
-      max-height: 88vh;
+      max-width: 500px;
+      max-height: 90vh;
       overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
     }
-    .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .sheet-header h3 { margin: 0; font-size: 1.05rem; }
-    #preview { width: 100%; border-radius: 14px; margin-bottom: 10px; max-height: 240px; object-fit: cover; display: none; }
+    .modal-card h3 { margin: 0; font-size: 17px; }
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select { width: 100%; }
+
+    #preview {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin: 10px 0;
+      display: none;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Header -->
-  <div class="row between header">
-    <div class="brand">
-      <img src="icon-192.png" alt="SnapLog">
-      <h1>SnapLog</h1>
-    </div>
-    <div class="row">
-      <select id="profile-select" class="pill-select">
-        <option value="user_a">Person 1</option>
-        <option value="user_b">Person 2</option>
-      </select>
-      <button class="icon-btn" id="open-profile-btn" type="button" aria-label="Profile & Targets">⚙</button>
-    </div>
-  </div>
+  <header class="topbar">
+    <select id="profile-select" aria-label="Active profile">
+      <option value="user_a">Person 1</option>
+      <option value="user_b">Person 2</option>
+    </select>
+    <button id="open-profile-btn" class="btn secondary small" type="button">Profile</button>
+  </header>
 
-  <!-- Date Bar -->
   <div class="date-bar">
-    <button class="icon-btn" id="prev-day" type="button">‹</button>
-    <input type="date" id="log-date" class="date-input" style="width: auto;">
-    <button class="icon-btn" id="next-day" type="button">›</button>
+    <button id="prev-day" class="btn secondary small" type="button">‹</button>
+    <input id="log-date" type="date" aria-label="Selected date" />
+    <button id="next-day" class="btn secondary small" type="button">›</button>
   </div>
 
-  <!-- Hero Calorie Ring + Macros -->
-  <div class="glass hero">
+  <section class="card">
     <div class="ring-wrap">
       <svg viewBox="0 0 176 176">
-        <circle class="ring-bg" cx="88" cy="88" r="72"></circle>
-        <circle class="ring-fg" id="cal-ring" cx="88" cy="88" r="72"></circle>
+        <circle cx="88" cy="88" r="72" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12" />
+        <circle id="cal-ring" cx="88" cy="88" r="72" fill="none" stroke="#10b981" stroke-width="12"
+                stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="452.39" />
       </svg>
       <div class="ring-center">
-        <div class="ring-num" id="rem-cal">2170</div>
-        <div class="ring-label" id="rem-label">kcal left</div>
-        <div class="ring-sub"><span id="tot-cal">0</span> / <span id="target-cal">2170</span></div>
+        <div id="rem-cal">0</div>
+        <div id="rem-label">kcal left</div>
+        <div class="ring-sub"><span id="tot-cal">0</span> / <span id="target-cal">0</span></div>
       </div>
     </div>
 
-    <div class="grid-3">
-      <div class="macro-card">
-        <div class="label"><span class="dot" style="background: var(--pro);"></span>Protein</div>
-        <strong id="tot-pro">0g</strong>
-        <div class="macro-target" id="target-pro">target 133g</div>
-        <div class="mini-bar"><div class="mini-fill" id="bar-pro" style="background: var(--pro); width: 0%;"></div></div>
+    <div class="macro-grid">
+      <div class="macro-box">
+        <div class="macro-name"><span class="dot" style="background:var(--pro);"></span>Protein</div>
+        <div class="macro-val" id="tot-pro">0g</div>
+        <div class="macro-target" id="target-pro">target 0g</div>
+        <div class="bar"><div class="bar-fill" id="bar-pro" style="background:var(--pro);"></div></div>
       </div>
-      <div class="macro-card">
-        <div class="label"><span class="dot" style="background: var(--carb);"></span>Carbs</div>
-        <strong id="tot-carb">0g</strong>
-        <div class="macro-target" id="target-carb">target 217g</div>
-        <div class="mini-bar"><div class="mini-fill" id="bar-carb" style="background: var(--carb); width: 0%;"></div></div>
+      <div class="macro-box">
+        <div class="macro-name"><span class="dot" style="background:var(--carb);"></span>Carbs</div>
+        <div class="macro-val" id="tot-carb">0g</div>
+        <div class="macro-target" id="target-carb">target 0g</div>
+        <div class="bar"><div class="bar-fill" id="bar-carb" style="background:var(--carb);"></div></div>
       </div>
-      <div class="macro-card">
-        <div class="label"><span class="dot" style="background: var(--fat);"></span>Fat</div>
-        <strong id="tot-fat">0g</strong>
-        <div class="macro-target" id="target-fat">target 72g</div>
-        <div class="mini-bar"><div class="mini-fill" id="bar-fat" style="background: var(--fat); width: 0%;"></div></div>
+      <div class="macro-box">
+        <div class="macro-name"><span class="dot" style="background:var(--fat);"></span>Fat</div>
+        <div class="macro-val" id="tot-fat">0g</div>
+        <div class="macro-target" id="target-fat">target 0g</div>
+        <div class="bar"><div class="bar-fill" id="bar-fat" style="background:var(--fat);"></div></div>
       </div>
     </div>
 
-    <div class="goal-strip">
-      <span id="weight-summary">Now 83.0kg · Goal 73.0kg</span>
-      <span id="macro-note">UK weight-loss guide</span>
+    <div class="between muted">
+      <span id="weight-summary"></span>
+      <span id="macro-note"></span>
     </div>
-  </div>
+    <div id="last-workout" class="muted" style="margin-top:6px; font-size:12px;"></div>
+  </section>
 
-  <!-- Hydration Strip -->
-  <div class="glass water-strip">
-    <div class="row between">
+  <section class="card">
+    <div class="between">
       <div class="row">
-        <span>💧</span>
-        <span style="font-weight: 600; font-size: 0.9rem;">Hydration</span>
-        <span class="muted" id="water-count">0 / 2000ml</span>
+        <strong>Hydration</strong>
+        <span id="water-count" class="muted">0 / 2000ml</span>
       </div>
-      <button class="btn secondary small" id="add-water-btn" type="button">+250ml</button>
+      <button id="add-water-btn" class="btn secondary small" type="button">+250ml</button>
     </div>
-    <div class="water-bar"><div class="water-fill" id="water-fill"></div></div>
-  </div>
+    <div class="water-bar"><div id="water-fill" class="water-fill"></div></div>
+  </section>
 
-  <!-- UK Meal Suggestions -->
-  <div class="glass">
-    <div class="row between" style="margin-bottom: 8px;">
-      <h3 style="margin: 0; font-size: 1rem;">UK Meal Ideas</h3>
-      <span class="muted" id="idea-fit">Fits remaining</span>
+  <section class="card">
+    <div class="between">
+      <strong>UK Meal Ideas</strong>
+      <span id="idea-fit" class="muted"></span>
     </div>
-    <div class="chip-row" id="idea-chips">
+    <div class="chips" id="idea-chips">
       <button class="chip active" data-slot="breakfast" type="button">Breakfast</button>
       <button class="chip" data-slot="lunch" type="button">Lunch</button>
       <button class="chip" data-slot="dinner" type="button">Dinner</button>
       <button class="chip" data-slot="snack" type="button">Snacks</button>
     </div>
     <div id="idea-list"></div>
-  </div>
+  </section>
 
-  <!-- Meals List -->
-  <div class="glass">
-    <div class="row between" style="margin-bottom: 6px;">
-      <h3 style="margin: 0; font-size: 1rem;">Meals</h3>
-      <span class="muted" id="meal-count">0 logged</span>
+  <section class="card">
+    <div class="between" style="margin-bottom:10px;">
+      <strong>Meals</strong>
+      <span id="meal-count" class="muted">0 logged</span>
     </div>
     <div id="meal-list"></div>
+  </section>
+
+  <div class="fab-bar">
+    <label class="btn" for="camera-input" style="cursor:pointer;">📷 Snap Meal</label>
+    <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
+    <button id="open-manual-btn" class="btn secondary" type="button">+ Manual</button>
   </div>
 
-  <!-- Bottom Floating Dock -->
-  <div class="dock">
-    <label class="dock-snap" for="camera-input">📷 Snap Meal</label>
-    <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
-    <button class="dock-manual" id="open-manual-btn" type="button">+ Manual</button>
-  </div>
-
-  <!-- Photo Analyze Sheet -->
-  <div class="backdrop" id="photo-modal">
-    <div class="sheet">
-      <div class="sheet-header">
-        <h3>Analyze Meal</h3>
-        <button class="icon-btn" id="close-photo-btn" type="button">✕</button>
+  <!-- Photo AI Modal -->
+  <div id="photo-modal" class="modal">
+    <div class="modal-card">
+      <div class="between" style="margin-bottom:10px;">
+        <h3>Scan Meal</h3>
+        <button id="close-photo-btn" class="close-btn" type="button">×</button>
       </div>
-      <img id="preview" alt="Meal preview">
-      <label class="field" for="meal-note">Optional note (oil, weight, brand)</label>
-      <input type="text" id="meal-note" placeholder="e.g. 1 tbsp olive oil, 180g chicken" style="margin-bottom: 12px;">
-      <button class="btn" id="analyze-btn" type="button">Analyze &amp; Log</button>
-      <p id="status" class="muted" style="text-align: center; margin: 10px 0 0;"></p>
+      <img id="preview" alt="Meal preview" />
+      <div class="field full" style="margin-bottom:10px;">
+        <label for="meal-note">Optional note (e.g. "2 slices", "small portion")</label>
+        <input id="meal-note" type="text" placeholder="Add context for better estimate..." />
+      </div>
+      <div id="status" class="muted" style="margin-bottom:10px;"></div>
+      <button id="analyze-btn" class="btn" type="button" style="width:100%;" disabled>Analyze &amp; Log</button>
     </div>
   </div>
 
-  <!-- Manual Entry Sheet -->
-  <div class="backdrop" id="manual-modal">
-    <div class="sheet">
-      <div class="sheet-header">
+  <!-- Manual Entry + Search Modal -->
+  <div id="manual-modal" class="modal">
+    <div class="modal-card">
+      <div class="between" style="margin-bottom:12px;">
         <h3>Add Manual Entry</h3>
-        <button class="icon-btn" id="close-manual-btn" type="button">✕</button>
+        <button id="close-manual-btn" class="close-btn" type="button">×</button>
       </div>
-      <label class="field" for="man-name">Meal name</label>
-      <input type="text" id="man-name" placeholder="e.g. Porridge & berries" style="margin-bottom: 10px;">
-      <div class="grid-2" style="margin-bottom: 12px;">
-        <div>
-          <label class="field" for="man-cal">Calories (kcal)</label>
-          <input type="number" id="man-cal" placeholder="0">
+
+      <div style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <input id="food-search-input" type="text" placeholder="Search UK food or describe meal..." style="width:100%; margin-bottom:8px;" />
+        <div class="row" style="gap:8px;">
+          <button id="search-db-btn" class="btn secondary small" type="button" style="flex:1;">Search DB</button>
+          <button id="search-ai-btn" class="btn secondary small" type="button" style="flex:1;">Ask AI</button>
         </div>
-        <div>
-          <label class="field" for="man-pro">Protein (g)</label>
-          <input type="number" id="man-pro" placeholder="0">
+        <div id="search-status" class="muted" style="font-size:12px; margin-top:6px;"></div>
+        <div id="search-results" style="display:flex; flex-direction:column; gap:6px; margin-top:6px; max-height:180px; overflow-y:auto;"></div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field full">
+          <label for="man-name">Meal name</label>
+          <input id="man-name" type="text" placeholder="e.g. Tuna and cheese roll" />
         </div>
-        <div>
-          <label class="field" for="man-carb">Carbs (g)</label>
-          <input type="number" id="man-carb" placeholder="0">
+        <div class="field">
+          <label for="man-cal">Calories (kcal)</label>
+          <input id="man-cal" type="number" placeholder="0" />
         </div>
-        <div>
-          <label class="field" for="man-fat">Fat (g)</label>
-          <input type="number" id="man-fat" placeholder="0">
+        <div class="field">
+          <label for="man-pro">Protein (g)</label>
+          <input id="man-pro" type="number" step="0.1" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="man-carb">Carbs (g)</label>
+          <input id="man-carb" type="number" step="0.1" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="man-fat">Fat (g)</label>
+          <input id="man-fat" type="number" step="0.1" placeholder="0" />
         </div>
       </div>
-      <button class="btn" id="save-manual-btn" type="button">Save Meal</button>
+
+      <button id="save-manual-btn" class="btn" type="button" style="width:100%;">Save Meal</button>
     </div>
   </div>
 
-  <!-- Profile, Targets & Weight Sheet -->
-  <div class="backdrop" id="profile-modal">
-    <div class="sheet">
-      <div class="sheet-header">
-        <h3>Profile, Targets &amp; Weight</h3>
-        <button class="icon-btn" id="close-profile-btn" type="button">✕</button>
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="modal">
+    <div class="modal-card">
+      <div class="between" style="margin-bottom:10px;">
+        <h3>Profile &amp; Targets</h3>
+        <button id="close-profile-btn" class="close-btn" type="button">×</button>
       </div>
-      <div class="grid-3" style="margin-bottom: 10px;">
-        <div>
-          <label class="field" for="prof-name">Name</label>
-          <input type="text" id="prof-name" placeholder="Name">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="prof-name">Name</label>
+          <input id="prof-name" type="text" />
         </div>
-        <div>
-          <label class="field" for="prof-age">Age</label>
-          <input type="number" id="prof-age" min="13" max="120" placeholder="45">
+        <div class="field">
+          <label for="prof-age">Age</label>
+          <input id="prof-age" type="number" />
         </div>
-        <div>
-          <label class="field" for="prof-sex">Sex (BMR)</label>
+        <div class="field">
+          <label for="prof-sex">Sex</label>
           <select id="prof-sex">
             <option value="male">Male</option>
             <option value="female">Female</option>
           </select>
         </div>
-      </div>
-      <div class="grid-3" style="margin-bottom: 10px;">
-        <div>
-          <label class="field" for="prof-height">Height (cm)</label>
-          <input type="number" id="prof-height" min="100" max="250" placeholder="178">
+        <div class="field">
+          <label for="prof-height">Height (cm)</label>
+          <input id="prof-height" type="number" />
         </div>
-        <div>
-          <label class="field" for="prof-weight">Current weight (kg)</label>
-          <input type="number" step="0.1" id="prof-weight" min="30" max="300" placeholder="83">
+        <div class="field">
+          <label for="prof-weight">Current weight (kg)</label>
+          <input id="prof-weight" type="number" step="0.1" />
         </div>
-        <div>
-          <label class="field" for="prof-target-weight">Target weight (kg)</label>
-          <input type="number" step="0.1" id="prof-target-weight" min="30" max="250" placeholder="73">
+        <div class="field">
+          <label for="prof-target-weight">Goal weight (kg)</label>
+          <input id="prof-target-weight" type="number" step="0.1" />
         </div>
-      </div>
-      <div class="grid-2" style="margin-bottom: 10px;">
-        <div>
-          <label class="field" for="prof-activity">Activity</label>
+        <div class="field">
+          <label for="prof-activity">Activity</label>
           <select id="prof-activity">
             <option value="1.2">Sedentary</option>
             <option value="1.375">Light</option>
             <option value="1.55">Moderate</option>
-            <option value="1.725">Very active</option>
+            <option value="1.725">Active</option>
           </select>
         </div>
-        <div>
-          <label class="field" for="prof-deficit">Daily deficit</label>
-          <select id="prof-deficit">
-            <option value="0">Maintain (0)</option>
-            <option value="300">Gentle (-300)</option>
-            <option value="500">Steady (-500)</option>
-            <option value="600">NHS pace (-600)</option>
-          </select>
+        <div class="field">
+          <label for="prof-deficit">Daily deficit (kcal)</label>
+          <input id="prof-deficit" type="number" />
         </div>
-      </div>
-      <div class="grid-2" style="margin-bottom: 12px;">
-        <div>
-          <label class="field" for="prof-macro-style">Macro split</label>
+        <div class="field">
+          <label for="prof-macro-style">Macro style</label>
           <select id="prof-macro-style">
-            <option value="uk_loss">UK high-protein loss (1.6g/kg)</option>
-            <option value="balanced">Balanced (30/40/30)</option>
+            <option value="uk_loss">UK loss (1.6g/kg P)</option>
+            <option value="balanced">Balanced 30/40/30</option>
           </select>
         </div>
-        <div>
-          <label class="field" for="prof-override">Target override</label>
-          <input type="number" id="prof-override" placeholder="Auto">
+        <div class="field full">
+          <label for="prof-override">Manual kcal override (optional)</label>
+          <input id="prof-override" type="number" placeholder="Leave blank for auto" />
         </div>
       </div>
-      <button class="btn" id="save-profile-btn" type="button">Save Profile &amp; Log Weight</button>
-      <div class="muted" id="weight-history" style="margin-top: 12px; text-align: center;"></div>
+      <div id="weight-history" class="muted" style="margin-bottom:10px; font-size:12px;"></div>
+      <button id="save-profile-btn" class="btn" type="button" style="width:100%;">Save Profile</button>
     </div>
   </div>
 
