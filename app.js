@@ -3,14 +3,45 @@ const STORAGE_KEY = "snaplog_v2";
 const RING_CIRC = 2 * Math.PI * 72; // 452.39
 const WATER_GOAL_ML = 2000;
 
+const UK_MEAL_IDEAS = {
+  breakfast: [
+    { name: "Porridge with skimmed milk & berries", cal: 340, pro: 15, carb: 52, fat: 7, note: "UK breakfast" },
+    { name: "2 poached eggs on wholemeal granary toast", cal: 360, pro: 21, carb: 33, fat: 15, note: "UK breakfast" },
+    { name: "0% Greek yoghurt, banana & oats", cal: 320, pro: 24, carb: 44, fat: 4, note: "UK breakfast" }
+  ],
+  lunch: [
+    { name: "Jacket potato, tuna & light mayo + salad", cal: 460, pro: 32, carb: 58, fat: 10, note: "UK lunch" },
+    { name: "Chicken & salad wholemeal wrap", cal: 430, pro: 36, carb: 42, fat: 12, note: "UK lunch" },
+    { name: "Lentil & vegetable soup + 1 granary roll", cal: 350, pro: 17, carb: 54, fat: 7, note: "UK lunch" }
+  ],
+  dinner: [
+    { name: "Baked cod, new potatoes & tenderstem broccoli", cal: 490, pro: 42, carb: 52, fat: 11, note: "UK dinner" },
+    { name: "Lean chicken tikka, cauliflower rice & salad", cal: 520, pro: 46, carb: 34, fat: 19, note: "UK dinner" },
+    { name: "Turkey chilli con carne & brown rice", cal: 540, pro: 44, carb: 58, fat: 12, note: "UK dinner" }
+  ],
+  snack: [
+    { name: "Cottage cheese on 2 oatcakes", cal: 180, pro: 16, carb: 18, fat: 5, note: "UK snack" },
+    { name: "Apple & 15g peanut butter", cal: 195, pro: 4, carb: 22, fat: 10, note: "UK snack" },
+    { name: "Skyr pot with raspberries", cal: 140, pro: 18, carb: 14, fat: 1, note: "UK snack" }
+  ]
+};
+
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 function defaultState() {
   return {
     activeProfile: "user_a",
     profiles: {
-      user_a: { name: "Person 1", age: 45, sex: "male", heightCm: 178, weightKg: 83, activity: 1.55, deficit: 500, overrideKcal: null },
-      user_b: { name: "Person 2", age: 40, sex: "female", heightCm: 168, weightKg: 68, activity: 1.55, deficit: 400, overrideKcal: null }
+      user_a: {
+        name: "Person 1", age: 45, sex: "male", heightCm: 178,
+        weightKg: 83, targetWeightKg: 73, activity: 1.55,
+        deficit: 500, macroStyle: "uk_loss", overrideKcal: null
+      },
+      user_b: {
+        name: "Person 2", age: 40, sex: "female", heightCm: 168,
+        weightKg: 68, targetWeightKg: 60, activity: 1.55,
+        deficit: 400, macroStyle: "uk_loss", overrideKcal: null
+      }
     },
     weights: { user_a: [], user_b: [] },
     meals: [],
@@ -20,13 +51,22 @@ function defaultState() {
 
 let state = loadState();
 let selectedDate = todayISO();
+let activeSlot = "breakfast";
 let compressedBase64 = null;
 
 function loadState() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!raw) return defaultState();
-    return { ...defaultState(), ...raw, profiles: { ...defaultState().profiles, ...(raw.profiles || {}) } };
+    const base = defaultState();
+    return {
+      ...base,
+      ...raw,
+      profiles: {
+        user_a: { ...base.profiles.user_a, ...(raw.profiles?.user_a || {}) },
+        user_b: { ...base.profiles.user_b, ...(raw.profiles?.user_b || {}) }
+      }
+    };
   } catch {
     return defaultState();
   }
@@ -43,12 +83,22 @@ function calcTargetKcal(p) {
   return Math.max(1200, Math.round(bmr * Number(p.activity) - Number(p.deficit)));
 }
 
-function calcMacroTargets(kcal) {
-  return {
-    pro: Math.round((kcal * 0.30) / 4),
-    carb: Math.round((kcal * 0.40) / 4),
-    fat: Math.round((kcal * 0.30) / 9)
-  };
+function calcMacroTargets(kcal, profile) {
+  if (profile.macroStyle === "balanced") {
+    return {
+      pro: Math.round((kcal * 0.30) / 4),
+      carb: Math.round((kcal * 0.40) / 4),
+      fat: Math.min(Math.round((kcal * 0.35) / 9), Math.round((kcal * 0.30) / 9)),
+      label: "Balanced 30/40/30"
+    };
+  }
+  // UK weight-loss guide: ~1.6g/kg protein (for satiety/lean mass), fat capped <=35% kcal, carbs = remainder
+  const weightRef = Number(profile.targetWeightKg) || Number(profile.weightKg) || 70;
+  const pro = Math.max(55, Math.round(weightRef * 1.6));
+  const fatCap = Math.floor((kcal * 0.35) / 9);
+  const fat = Math.min(fatCap, Math.max(45, Math.round((kcal * 0.28) / 9)));
+  const carb = Math.max(60, Math.round((kcal - pro * 4 - fat * 9) / 4));
+  return { pro, carb, fat, label: "UK loss (1.6g/kg P)" };
 }
 
 const profileSelect = document.getElementById("profile-select");
@@ -73,6 +123,14 @@ document.getElementById("close-photo-btn").addEventListener("click", () => close
 
 [photoModal, manualModal, profileModal].forEach((m) => {
   m.addEventListener("click", (e) => { if (e.target === m) closeModal(m); });
+});
+
+document.querySelectorAll("#idea-chips .chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    activeSlot = chip.dataset.slot;
+    document.querySelectorAll("#idea-chips .chip").forEach((c) => c.classList.toggle("active", c === chip));
+    renderIdeas();
+  });
 });
 
 if ("serviceWorker" in navigator) {
@@ -109,8 +167,10 @@ function syncProfileForm() {
   document.getElementById("prof-sex").value = p.sex || "female";
   document.getElementById("prof-height").value = p.heightCm || "";
   document.getElementById("prof-weight").value = p.weightKg || "";
+  document.getElementById("prof-target-weight").value = p.targetWeightKg || "";
   document.getElementById("prof-activity").value = String(p.activity || 1.55);
   document.getElementById("prof-deficit").value = String(p.deficit ?? 500);
+  document.getElementById("prof-macro-style").value = p.macroStyle || "uk_loss";
   document.getElementById("prof-override").value = p.overrideKcal || "";
 }
 
@@ -122,8 +182,10 @@ document.getElementById("save-profile-btn").addEventListener("click", () => {
   p.sex = document.getElementById("prof-sex").value;
   p.heightCm = Number(document.getElementById("prof-height").value) || 170;
   p.weightKg = Number(document.getElementById("prof-weight").value) || 70;
+  p.targetWeightKg = Number(document.getElementById("prof-target-weight").value) || p.weightKg;
   p.activity = Number(document.getElementById("prof-activity").value) || 1.55;
   p.deficit = Number(document.getElementById("prof-deficit").value) || 0;
+  p.macroStyle = document.getElementById("prof-macro-style").value || "uk_loss";
   const ov = Number(document.getElementById("prof-override").value);
   p.overrideKcal = ov > 0 ? ov : null;
 
@@ -210,7 +272,7 @@ analyzeBtn.addEventListener("click", async () => {
     closeModal(photoModal);
   } catch (err) {
     console.error(err);
-    statusEl.textContent = "AI proxy not connected yet — use + Manual for now.";
+    statusEl.textContent = "AI proxy not connected yet — use + Manual or UK Meal Ideas.";
     analyzeBtn.disabled = false;
   }
 });
@@ -234,11 +296,40 @@ document.getElementById("add-water-btn").addEventListener("click", () => {
   render();
 });
 
+function renderIdeas(remKcal = 2000) {
+  const list = document.getElementById("idea-list");
+  const ideas = UK_MEAL_IDEAS[activeSlot] || [];
+  list.innerHTML = "";
+  ideas.forEach((idea) => {
+    const fits = remKcal <= 0 || idea.cal <= remKcal;
+    const div = document.createElement("div");
+    div.className = "idea-card";
+    div.innerHTML = `
+      <div>
+        <div class="idea-title">${idea.name}</div>
+        <div class="idea-meta">${idea.cal} kcal · ${idea.pro}g P · ${idea.carb}g C · ${idea.fat}g F${fits ? "" : " · over left"}</div>
+      </div>
+      <button class="btn secondary small" type="button">+ Log</button>
+    `;
+    div.querySelector("button").addEventListener("click", () => {
+      addMealEntry({
+        meal_name: idea.name,
+        total_calories: idea.cal,
+        protein_g: idea.pro,
+        carbs_g: idea.carb,
+        fat_g: idea.fat,
+        note: idea.note
+      });
+    });
+    list.appendChild(div);
+  });
+}
+
 function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
   const targetKcal = calcTargetKcal(profile);
-  const macroTargets = calcMacroTargets(targetKcal);
+  const macroTargets = calcMacroTargets(targetKcal, profile);
 
   const dayMeals = state.meals.filter((m) => m.profile === state.activeProfile && m.date === selectedDate);
   let cal = 0, pro = 0, carb = 0, fat = 0;
@@ -246,7 +337,7 @@ function render() {
   const list = document.getElementById("meal-list");
   list.innerHTML = dayMeals.length
     ? ""
-    : `<div class="empty-state">No meals logged yet.<br>Tap <strong>Snap Meal</strong> below to start.</div>`;
+    : `<div class="empty-state">No meals logged yet.<br>Tap <strong>Snap Meal</strong> below or <strong>+ Log</strong> on a UK idea.</div>`;
 
   dayMeals.forEach((m) => {
     cal += m.total_calories; pro += m.protein_g; carb += m.carbs_g; fat += m.fat_g;
@@ -294,9 +385,20 @@ function render() {
   document.getElementById("tot-carb").textContent = `${Math.round(carb)}g`;
   document.getElementById("tot-fat").textContent = `${Math.round(fat)}g`;
 
+  document.getElementById("target-pro").textContent = `target ${macroTargets.pro}g`;
+  document.getElementById("target-carb").textContent = `target ${macroTargets.carb}g`;
+  document.getElementById("target-fat").textContent = `target ${macroTargets.fat}g`;
+
   document.getElementById("bar-pro").style.width = `${Math.min(100, Math.round((pro / macroTargets.pro) * 100))}%`;
   document.getElementById("bar-carb").style.width = `${Math.min(100, Math.round((carb / macroTargets.carb) * 100))}%`;
   document.getElementById("bar-fat").style.width = `${Math.min(100, Math.round((fat / macroTargets.fat) * 100))}%`;
+
+  const currKg = Number(profile.weightKg) || 0;
+  const targKg = Number(profile.targetWeightKg) || currKg;
+  const diffKg = Math.max(0, currKg - targKg).toFixed(1);
+  document.getElementById("weight-summary").textContent =
+    `Now ${currKg.toFixed(1)}kg · Goal ${targKg.toFixed(1)}kg (${diffKg > 0 ? `-${diffKg}kg` : "at goal"})`;
+  document.getElementById("macro-note").textContent = macroTargets.label;
 
   const wKey = `${state.activeProfile}:${selectedDate}`;
   const ml = (state.water[wKey] || 0) * 250;
@@ -307,6 +409,9 @@ function render() {
   document.getElementById("weight-history").textContent = wList.length
     ? "Recent weights: " + wList.slice(-5).map((w) => `${w.date.slice(5)} ${w.kg}kg`).join(" · ")
     : "No weight entries yet.";
+
+  document.getElementById("idea-fit").textContent = rem >= 0 ? `${rem} kcal left` : "Over target";
+  renderIdeas(rem);
 }
 
 syncProfileForm();
