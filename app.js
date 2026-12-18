@@ -69,6 +69,7 @@ let activeSlot = "breakfast";
 let compressedBase64 = null;
 let rideCaloriesByDate = {};
 let lastWorkout = null;
+let editingMealId = null;
 
 async function syncRideCalories(date) {
   if (state.activeProfile !== "user_a") return;
@@ -159,17 +160,57 @@ const photoModal = document.getElementById("photo-modal");
 const manualModal = document.getElementById("manual-modal");
 const profileModal = document.getElementById("profile-modal");
 
+const manualTitle = manualModal.querySelector("h3");
+const saveManualBtn = document.getElementById("save-manual-btn");
+
+function resetManualModal() {
+  editingMealId = null;
+  if (manualTitle) manualTitle.textContent = "Add Manual Entry";
+  if (saveManualBtn) saveManualBtn.textContent = "Save Meal";
+  ["man-name", "man-cal", "man-pro", "man-carb", "man-fat"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  const si = document.getElementById("food-search-input");
+  const sr = document.getElementById("search-results");
+  const ss = document.getElementById("search-status");
+  if (si) si.value = "";
+  if (sr) sr.innerHTML = "";
+  if (ss) ss.textContent = "";
+}
+
+function openEditMeal(meal) {
+  editingMealId = meal.id;
+  if (manualTitle) manualTitle.textContent = "Edit Meal";
+  if (saveManualBtn) saveManualBtn.textContent = "Update Meal";
+  document.getElementById("man-name").value = meal.meal_name || "";
+  document.getElementById("man-cal").value = Math.round(meal.total_calories || 0);
+  document.getElementById("man-pro").value = Math.round((meal.protein_g || 0) * 10) / 10;
+  document.getElementById("man-carb").value = Math.round((meal.carbs_g || 0) * 10) / 10;
+  document.getElementById("man-fat").value = Math.round((meal.fat_g || 0) * 10) / 10;
+  const sr = document.getElementById("search-results");
+  const ss = document.getElementById("search-status");
+  if (sr) sr.innerHTML = "";
+  if (ss) ss.textContent = "Edit values below, or search above to replace.";
+  openModal(manualModal);
+}
+
 function openModal(el) { el.classList.add("open"); }
 function closeModal(el) { el.classList.remove("open"); }
 
 document.getElementById("open-profile-btn").addEventListener("click", () => { syncProfileForm(); openModal(profileModal); });
 document.getElementById("close-profile-btn").addEventListener("click", () => closeModal(profileModal));
-document.getElementById("open-manual-btn").addEventListener("click", () => openModal(manualModal));
-document.getElementById("close-manual-btn").addEventListener("click", () => closeModal(manualModal));
+document.getElementById("open-manual-btn").addEventListener("click", () => { resetManualModal(); openModal(manualModal); });
+document.getElementById("close-manual-btn").addEventListener("click", () => { resetManualModal(); closeModal(manualModal); });
 document.getElementById("close-photo-btn").addEventListener("click", () => closeModal(photoModal));
 
 [photoModal, manualModal, profileModal].forEach((m) => {
-  m.addEventListener("click", (e) => { if (e.target === m) closeModal(m); });
+  m.addEventListener("click", (e) => {
+    if (e.target === m) {
+      if (m === manualModal) resetManualModal();
+      closeModal(m);
+    }
+  });
 });
 
 document.querySelectorAll("#idea-chips .chip").forEach((chip) => {
@@ -417,18 +458,27 @@ document.getElementById("search-ai-btn")?.addEventListener("click", async () => 
   }
 });
 
-document.getElementById("save-manual-btn").addEventListener("click", () => {
-  addMealEntry({
+saveManualBtn.addEventListener("click", () => {
+  const payload = {
     meal_name: document.getElementById("man-name").value.trim() || "Manual entry",
-    total_calories: document.getElementById("man-cal").value,
-    protein_g: document.getElementById("man-pro").value,
-    carbs_g: document.getElementById("man-carb").value,
-    fat_g: document.getElementById("man-fat").value
-  });
-  ["man-name", "man-cal", "man-pro", "man-carb", "man-fat"].forEach((id) => (document.getElementById(id).value = ""));
-  if (searchInput) searchInput.value = "";
-  if (searchResults) searchResults.innerHTML = "";
-  if (searchStatus) searchStatus.textContent = "";
+    total_calories: Number(document.getElementById("man-cal").value) || 0,
+    protein_g: Number(document.getElementById("man-pro").value) || 0,
+    carbs_g: Number(document.getElementById("man-carb").value) || 0,
+    fat_g: Number(document.getElementById("man-fat").value) || 0
+  };
+
+  if (editingMealId) {
+    const target = state.meals.find((m) => m.id === editingMealId);
+    if (target) {
+      Object.assign(target, payload);
+      saveState();
+      render();
+    }
+  } else {
+    addMealEntry(payload);
+  }
+
+  resetManualModal();
   closeModal(manualModal);
 });
 
@@ -497,6 +547,7 @@ function render() {
           <span><span class="dot" style="background:var(--fat);"></span> ${m.fat_g}g F</span>
         </div>
         <div class="row" style="gap:6px; margin-top:6px; flex-wrap:wrap;">
+          <button class="btn secondary small" type="button" data-edit="${m.id}">Edit</button>
           <button class="btn secondary small" type="button" data-scale="0.5" data-id="${m.id}">+½</button>
           <button class="btn secondary small" type="button" data-scale="1" data-id="${m.id}">+1× Again</button>
           <button class="btn secondary small" type="button" data-scale="1.5" data-id="${m.id}">+1½</button>
@@ -508,6 +559,13 @@ function render() {
       </div>
     `;
     list.appendChild(div);
+  });
+
+  list.querySelectorAll("[data-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = state.meals.find((m) => m.id === btn.dataset.edit);
+      if (target) openEditMeal(target);
+    });
   });
 
   list.querySelectorAll("[data-scale]").forEach((btn) => {
