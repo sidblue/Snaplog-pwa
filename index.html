@@ -129,20 +129,39 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .macro-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 6px 4px;
     }
-    .macro-name { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .macro-ring-wrap {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      margin: 4px 0 6px;
+    }
+    .macro-ring-wrap svg {
+      width: 78px;
+      height: 78px;
+      transform: rotate(-90deg);
+    }
+    .macro-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .macro-val { font-size: 16px; font-weight: 700; line-height: 1.05; }
+    .macro-target { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .macro-name { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 5px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-    .macro-val { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
-    .macro-target { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
-    .bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.25s ease; }
 
     .water-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
     .water-fill { height: 100%; width: 0%; background: var(--carb); border-radius: 99px; transition: width 0.25s ease; }
@@ -361,22 +380,51 @@
 
     <div class="macro-grid">
       <div class="macro-box">
+        <div class="macro-ring-wrap">
+          <svg viewBox="0 0 78 78">
+            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
+            <circle id="ring-pro" cx="39" cy="39" r="32" fill="none" stroke="var(--pro)" stroke-width="7"
+                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06"
+                    style="transition: stroke-dashoffset 0.25s ease;" />
+          </svg>
+          <div class="macro-ring-center">
+            <div class="macro-val" id="tot-pro">0g</div>
+            <div class="macro-target" id="target-pro">/ 0g</div>
+          </div>
+        </div>
         <div class="macro-name"><span class="dot" style="background:var(--pro);"></span>Protein</div>
-        <div class="macro-val" id="tot-pro">0g</div>
-        <div class="macro-target" id="target-pro">target 0g</div>
-        <div class="bar"><div class="bar-fill" id="bar-pro" style="background:var(--pro);"></div></div>
       </div>
+
       <div class="macro-box">
+        <div class="macro-ring-wrap">
+          <svg viewBox="0 0 78 78">
+            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
+            <circle id="ring-carb" cx="39" cy="39" r="32" fill="none" stroke="var(--carb)" stroke-width="7"
+                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06"
+                    style="transition: stroke-dashoffset 0.25s ease;" />
+          </svg>
+          <div class="macro-ring-center">
+            <div class="macro-val" id="tot-carb">0g</div>
+            <div class="macro-target" id="target-carb">/ 0g</div>
+          </div>
+        </div>
         <div class="macro-name"><span class="dot" style="background:var(--carb);"></span>Carbs</div>
-        <div class="macro-val" id="tot-carb">0g</div>
-        <div class="macro-target" id="target-carb">target 0g</div>
-        <div class="bar"><div class="bar-fill" id="bar-carb" style="background:var(--carb);"></div></div>
       </div>
+
       <div class="macro-box">
+        <div class="macro-ring-wrap">
+          <svg viewBox="0 0 78 78">
+            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
+            <circle id="ring-fat" cx="39" cy="39" r="32" fill="none" stroke="var(--fat)" stroke-width="7"
+                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06"
+                    style="transition: stroke-dashoffset 0.25s ease;" />
+          </svg>
+          <div class="macro-ring-center">
+            <div class="macro-val" id="tot-fat">0g</div>
+            <div class="macro-target" id="target-fat">/ 0g</div>
+          </div>
+        </div>
         <div class="macro-name"><span class="dot" style="background:var(--fat);"></span>Fat</div>
-        <div class="macro-val" id="tot-fat">0g</div>
-        <div class="macro-target" id="target-fat">target 0g</div>
-        <div class="bar"><div class="bar-fill" id="bar-fat" style="background:var(--fat);"></div></div>
       </div>
     </div>
 

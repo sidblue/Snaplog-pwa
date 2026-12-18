@@ -754,13 +754,21 @@ function render() {
   document.getElementById("tot-carb").textContent = `${Math.round(carb)}g`;
   document.getElementById("tot-fat").textContent = `${Math.round(fat)}g`;
 
-  document.getElementById("target-pro").textContent = `target ${macroTargets.pro}g`;
-  document.getElementById("target-carb").textContent = `target ${macroTargets.carb}g`;
-  document.getElementById("target-fat").textContent = `target ${macroTargets.fat}g`;
+  document.getElementById("target-pro").textContent = `/ ${macroTargets.pro}g`;
+  document.getElementById("target-carb").textContent = `/ ${macroTargets.carb}g`;
+  document.getElementById("target-fat").textContent = `/ ${macroTargets.fat}g`;
 
-  document.getElementById("bar-pro").style.width = `${Math.min(100, Math.round((pro / macroTargets.pro) * 100))}%`;
-  document.getElementById("bar-carb").style.width = `${Math.min(100, Math.round((carb / macroTargets.carb) * 100))}%`;
-  document.getElementById("bar-fat").style.width = `${Math.min(100, Math.round((fat / macroTargets.fat) * 100))}%`;
+  const MACRO_CIRC = 2 * Math.PI * 32; // 201.06
+  const setMacroRing = (id, val, target, baseColor) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const pct = Math.min(1, target > 0 ? val / target : 0);
+    el.style.strokeDashoffset = String(MACRO_CIRC * (1 - pct));
+    el.style.stroke = val > target ? "#ef4444" : baseColor;
+  };
+  setMacroRing("ring-pro", pro, macroTargets.pro, "var(--pro)");
+  setMacroRing("ring-carb", carb, macroTargets.carb, "var(--carb)");
+  setMacroRing("ring-fat", fat, macroTargets.fat, "var(--fat)");
 
   const currKg = Number(profile.weightKg) || 0;
   const targKg = Number(profile.targetWeightKg) || currKg;
