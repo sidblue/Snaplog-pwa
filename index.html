@@ -282,6 +282,33 @@
       background: rgba(245, 158, 11, 0.08);
     }
 
+    .reminder-banner {
+      display: none;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.30);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-direction: column;
+    }
+    .reminder-banner.show { display: flex; }
+    .reminder-text {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #dbeafe;
+      flex: 1;
+    }
+    .reminder-dismiss {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
     .fab-bar {
       position: fixed;
       left: 50%;
@@ -363,6 +390,17 @@
     <button id="prev-day" class="btn secondary small" type="button">‹</button>
     <input id="log-date" type="date" aria-label="Selected date" />
     <button id="next-day" class="btn secondary small" type="button">›</button>
+  </div>
+
+  <div id="reminder-banner" class="reminder-banner" role="status" aria-live="polite">
+    <div class="between" style="align-items:flex-start;">
+      <div id="reminder-text" class="reminder-text"></div>
+      <button id="dismiss-reminder-btn" class="reminder-dismiss" type="button" aria-label="Dismiss reminder">×</button>
+    </div>
+    <div class="row" style="gap:8px;">
+      <label class="btn small" for="camera-input" style="cursor:pointer;">📷 Snap Meal</label>
+      <button id="reminder-manual-btn" class="btn secondary small" type="button">+ Manual</button>
+    </div>
   </div>
 
   <section class="card">

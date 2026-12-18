@@ -662,6 +662,43 @@ function renderIdeas(remKcal = 2000) {
   });
 }
 
+function renderReminderBanner(dayMealsCount) {
+  const banner = document.getElementById("reminder-banner");
+  const textEl = document.getElementById("reminder-text");
+  if (!banner || !textEl) return;
+
+  const isToday = selectedDate === todayISO();
+  const dismissKey = `snaplog_rem_dismissed_${state.activeProfile}_${selectedDate}`;
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(dismissKey) === "1"; } catch {}
+
+  if (!isToday || dayMealsCount > 0 || dismissed) {
+    banner.classList.remove("show");
+    return;
+  }
+
+  const hour = new Date().getHours();
+  if (hour < 11) {
+    textEl.textContent = "Good morning — nothing logged yet today. Snap your breakfast when you're ready.";
+  } else if (hour < 17) {
+    textEl.textContent = "Quick check-in: no meals logged yet today. A quick photo or manual entry keeps your trend accurate.";
+  } else {
+    textEl.textContent = "Quiet day in SnapLog — log dinner or a quick estimate so your weekly chart stays on track.";
+  }
+  banner.classList.add("show");
+}
+
+document.getElementById("dismiss-reminder-btn")?.addEventListener("click", () => {
+  const dismissKey = `snaplog_rem_dismissed_${state.activeProfile}_${selectedDate}`;
+  try { sessionStorage.setItem(dismissKey, "1"); } catch {}
+  document.getElementById("reminder-banner")?.classList.remove("show");
+});
+
+document.getElementById("reminder-manual-btn")?.addEventListener("click", () => {
+  resetManualModal();
+  openModal(manualModal);
+});
+
 function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
@@ -809,6 +846,7 @@ function render() {
   } catch (err) {
     console.error("Weekly progress render error:", err);
   }
+  renderReminderBanner(dayMeals.length);
   document.getElementById("idea-fit").textContent = rem >= 0 ? `${rem} kcal left` : "Over target";
   renderIdeas(rem);
 }
