@@ -796,7 +796,11 @@ function render() {
     }
   }
 
-  renderWeeklyProgress(profile, baseTarget);
+  try {
+    renderWeeklyProgress(profile, baseTarget);
+  } catch (err) {
+    console.error("Weekly progress render error:", err);
+  }
   document.getElementById("idea-fit").textContent = rem >= 0 ? `${rem} kcal left` : "Over target";
   renderIdeas(rem);
 }
