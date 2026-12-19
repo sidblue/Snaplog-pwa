@@ -69,6 +69,7 @@ let selectedDate = todayISO();
 let activeSlot = "breakfast";
 let compressedBase64 = null;
 let rideCaloriesByDate = {};
+let workoutsByDate = {};
 let lastWorkout = null;
 let editingMealId = null;
 
@@ -79,6 +80,11 @@ async function syncRideCalories(date) {
     if (!res.ok) return;
     const data = await res.json();
     rideCaloriesByDate[date] = Number(data.rideKcal) || 0;
+    if (Array.isArray(data.activities)) {
+      workoutsByDate[date] = data.activities;
+    } else if (data.lastWorkout && data.lastWorkout.date === date) {
+      workoutsByDate[date] = [data.lastWorkout];
+    }
     lastWorkout = data.lastWorkout || null;
     render();
   } catch {
@@ -752,6 +758,63 @@ document.getElementById("reminder-manual-btn")?.addEventListener("click", () => 
   openModal(manualModal);
 });
 
+function renderExerciseBox(date, baseTarget) {
+  const box = document.getElementById("workout-list-box");
+  if (!box) return;
+
+  if (state.activeProfile !== "user_a") {
+    box.className = "exercise-card-box none";
+    box.innerHTML = `
+      <div class="exercise-header">
+        <span>🚴 Exercise & Calories</span>
+        <span class="exercise-badge muted-badge">Sync off</span>
+      </div>
+      <div class="muted" style="font-size:13px;">Intervals.icu sync isn't connected for this profile yet. Base target: ${baseTarget} kcal.</div>
+    `;
+    return;
+  }
+
+  const bonus = Number(rideCaloriesByDate[date]) || 0;
+  const list = workoutsByDate[date] || (lastWorkout && lastWorkout.date === date ? [lastWorkout] : []);
+  const adjustedTarget = baseTarget + bonus;
+
+  if (bonus > 0 || list.length > 0) {
+    box.className = "exercise-card-box";
+    const itemsHtml = list.length
+      ? list.map((w) => `
+          <div class="exercise-item">
+            <span><strong>${w.name || "Workout"}</strong>${w.minutes ? ` · ${w.minutes} min` : ""}</span>
+            <span style="color:#6ee7b7; font-weight:700;">+${w.kcal || bonus} kcal</span>
+          </div>
+        `).join("")
+      : `<div class="exercise-item"><span>Synced workout</span><span style="color:#6ee7b7; font-weight:700;">+${bonus} kcal</span></div>`;
+
+    box.innerHTML = `
+      <div class="exercise-header">
+        <span>🚴 Exercise Today</span>
+        <span class="exercise-badge">+${bonus} kcal added</span>
+      </div>
+      ${itemsHtml}
+      <div class="muted" style="font-size:12.5px; margin-top:6px;">
+        Target adjusted: <strong>${baseTarget}</strong> → <strong style="color:#f3f6fb;">${adjustedTarget} kcal</strong>
+      </div>
+    `;
+  } else {
+    box.className = "exercise-card-box none";
+    const lastText = lastWorkout
+      ? `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`
+      : "No recent workouts found on Intervals.icu.";
+    box.innerHTML = `
+      <div class="exercise-header">
+        <span>🚴 Exercise Today</span>
+        <span class="exercise-badge muted-badge">No adjustment</span>
+      </div>
+      <div class="muted" style="font-size:13px;">No exercise logged on this date — using base target (${baseTarget} kcal).</div>
+      <div class="muted" style="font-size:12px; margin-top:4px;">${lastText}</div>
+    `;
+  }
+}
+
 function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
@@ -899,6 +962,7 @@ function render() {
   } catch (err) {
     console.error("Weekly progress render error:", err);
   }
+  renderExerciseBox(selectedDate, baseTarget);
   renderReminderBanner(dayMeals.length);
   document.getElementById("idea-fit").textContent = rem >= 0 ? `${rem} kcal left` : "Over target";
   renderIdeas(rem);

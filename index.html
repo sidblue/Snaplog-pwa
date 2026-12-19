@@ -409,6 +409,54 @@
       background: rgba(245, 158, 11, 0.08);
     }
 
+    .exercise-card-box {
+      margin-top: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .exercise-card-box.none {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: rgba(147, 161, 184, 0.22);
+    }
+    .exercise-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .exercise-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .exercise-badge.muted-badge {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .exercise-item {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      padding: 6px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .exercise-item:first-of-type {
+      border-top: none;
+      padding-top: 2px;
+    }
+
     .reminder-banner {
       display: none;
       background: rgba(59, 130, 246, 0.12);
@@ -602,6 +650,7 @@
     </div>
     <div id="goal-pace-summary" class="muted" style="margin-top:4px; font-size:12px;"></div>
     <div id="last-workout" class="muted" style="margin-top:6px; font-size:12px;"></div>
+      <div id="workout-list-box" class="exercise-card-box none"></div>
   </section>
 
   <section class="card">
