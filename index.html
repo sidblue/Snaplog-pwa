@@ -42,6 +42,18 @@
     .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .muted { color: var(--muted); font-size: 13px; }
 
+    .app-brand {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 2px 0 10px;
+      background: linear-gradient(90deg, #f3f6fb 0%, #38bdf8 55%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
     .topbar {
       display: flex;
       align-items: center;
@@ -492,6 +504,8 @@
   </style>
 </head>
 <body>
+
+  <div class="app-brand">SnapLog</div>
 
   <header class="topbar">
     <select id="profile-select" aria-label="Active profile">
