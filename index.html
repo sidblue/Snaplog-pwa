@@ -191,6 +191,7 @@
     }
     .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+    .idea-card .btn { white-space: nowrap; flex-shrink: 0; }
     .idea-card, .meal-item {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -749,7 +750,7 @@
       <strong>UK Meal Ideas</strong>
       <div class="row" style="gap:8px;">
         <span id="idea-fit" class="muted"></span>
-        <button id="refresh-ideas-ai-btn" class="btn secondary small" type="button">↻ Ask AI</button>
+        <button id="refresh-ideas-ai-btn" class="btn small" type="button" style="background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.45); color: #bfdbfe; white-space: nowrap;">✨ New AI Ideas</button>
       </div>
     </div>
     <div class="chips" id="idea-chips">
