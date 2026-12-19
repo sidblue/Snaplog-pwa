@@ -35,7 +35,7 @@
     body {
       max-width: 520px;
       margin: 0 auto;
-      padding: 14px 14px 96px;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
     }
 
     .row { display: flex; align-items: center; gap: 10px; }
