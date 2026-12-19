@@ -3,39 +3,45 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#070c16" />
   <title>SnapLog</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #121c2e;
-      --card-2: #172338;
+      --bg: #070c16;
+      --card: #0f1726;
+      --card-2: #141f33;
+      --card-elev: #18253c;
       --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
       --text: #f3f6fb;
-      --muted: #b8c4d6;
+      --muted: #94a3b8;
       --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
       --pro: #10b981;
       --carb: #38bdf8;
       --fat: #f59e0b;
       --danger: #ef4444;
-      --radius: 18px;
+      --radius: 20px;
     }
 
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.10), transparent 48%),
+        var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      max-width: 520px;
+      max-width: 500px;
       margin: 0 auto;
-      padding: 14px 14px 96px;
+      padding: 14px 14px 124px;
+      font-variant-numeric: tabular-nums;
     }
 
     .row { display: flex; align-items: center; gap: 10px; }
@@ -44,11 +50,11 @@
 
     .app-brand {
       text-align: center;
-      font-size: 32px;
+      font-size: 28px;
       font-weight: 800;
       letter-spacing: -0.03em;
-      margin: 4px 0 12px;
-      background: linear-gradient(90deg, #f3f6fb 0%, #38bdf8 55%, #10b981 100%);
+      margin: 2px 0 14px;
+      background: linear-gradient(90deg, #f8fafc 0%, #7dd3fc 52%, #34d399 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -59,7 +65,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     select, input, button {
@@ -73,10 +79,12 @@
       border-radius: 12px;
       padding: 9px 12px;
       outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
     select:focus, input:focus {
       border-color: var(--accent);
+      background: var(--card-elev);
     }
 
     .btn {
@@ -87,22 +95,27 @@
       font-weight: 600;
       cursor: pointer;
       color: #fff;
+      transition: transform 0.1s ease, filter 0.15s ease;
     }
+    .btn:active { transform: scale(0.98); }
     .btn.secondary {
       background: var(--card-2);
       border: 1px solid var(--border);
       color: var(--text);
     }
     .btn.small {
-      padding: 6px 11px;
-      font-size: 12px;
+      padding: 6px 12px;
+      font-size: 12.5px;
       border-radius: 999px;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .card {
-      background: var(--card);
+      background: linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(255,255,255,0) 100%), var(--card);
       border: 1px solid var(--border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 8px 24px rgba(0, 0, 0, 0.28);
       border-radius: var(--radius);
       padding: 16px;
       margin-bottom: 12px;
@@ -115,14 +128,76 @@
       gap: 8px;
       margin-bottom: 12px;
     }
+    .date-bar .btn.small {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      border-radius: 50%;
+    }
+    #log-date {
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .main-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin: 0 0 12px;
+      background: rgba(15, 23, 38, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .main-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .main-tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+    }
+    .tab-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+    .main-tab-btn.active .tab-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     .ring-wrap {
       display: flex;
       justify-content: center;
       position: relative;
-      margin: 4px 0 14px;
+      margin: 2px 0 16px;
     }
-    .ring-wrap svg { width: 176px; height: 176px; transform: rotate(-90deg); }
+    .ring-wrap svg { width: 172px; height: 172px; transform: rotate(-90deg); }
     .ring-center {
       position: absolute;
       inset: 0;
@@ -133,34 +208,40 @@
       text-align: center;
       pointer-events: none;
     }
-    #rem-cal { font-size: 38px; font-weight: 700; line-height: 1.05; }
-    #rem-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
-    .ring-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    #rem-cal { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+    #rem-label { font-size: 12.5px; color: var(--muted); margin-top: 2px; font-weight: 500; }
+    .ring-sub { font-size: 12px; color: #cbd5e1; margin-top: 5px; opacity: 0.85; }
 
     .macro-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
     }
     .macro-box {
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 6px 4px;
+      padding: 4px 2px;
     }
     .macro-ring-wrap {
       position: relative;
-      width: 78px;
-      height: 78px;
-      margin: 4px 0 6px;
+      width: 74px;
+      height: 74px;
+      margin: 2px 0 6px;
     }
     .macro-ring-wrap svg {
-      width: 78px;
-      height: 78px;
+      width: 74px;
+      height: 74px;
       transform: rotate(-90deg);
       overflow: visible;
+    }
+    .macro-ring-wrap circle[id^="ring-"] {
+      filter: none !important;
+      transition: stroke-dashoffset 0.25s ease;
     }
     .macro-ring-center {
       position: absolute;
@@ -171,13 +252,31 @@
       justify-content: center;
       pointer-events: none;
     }
-    .macro-val { font-size: 18px; font-weight: 800; line-height: 1.1; }
-    .macro-target { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .macro-name { font-size: 14px; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .macro-val { font-size: 16.5px; font-weight: 800; line-height: 1.1; }
+    .macro-target { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .macro-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
 
-    .water-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
-    .water-fill { height: 100%; width: 0%; background: var(--carb); border-radius: 99px; transition: width 0.25s ease; }
+    #weight-summary, #macro-note {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    #goal-pace-summary, #last-workout {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .water-bar { height: 6px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+    .water-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #0ea5e9); border-radius: 99px; transition: width 0.25s ease; }
 
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
     .chip {
@@ -187,6 +286,7 @@
       padding: 6px 12px;
       font-size: 12px;
       font-weight: 600;
+      color: #cbd5e1;
       cursor: pointer;
     }
     .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -202,13 +302,22 @@
       gap: 10px;
       margin-bottom: 8px;
     }
-    .idea-title, .meal-title { font-size: 16px; font-weight: 600; }
-    .idea-meta, .meal-macros { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .idea-title, .meal-title { font-size: 15px; font-weight: 600; }
+    .idea-meta, .meal-macros {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
 
     .cal-pill {
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
@@ -229,15 +338,15 @@
       padding: 18px 8px;
     }
 
-    /* Gamified Weekly Progress card */
+    /* Refined Weekly Progress Card */
     .streak-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.42);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.32);
       color: #fcd34d;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       letter-spacing: 0.03em;
       padding: 4px 9px;
@@ -245,37 +354,28 @@
       white-space: nowrap;
     }
     .encouragement {
-      background: linear-gradient(125deg, #10b981 0%, #0d9488 55%, #2563eb 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 14.5px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.24);
+      border-left: 3px solid var(--pro);
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
       line-height: 1.45;
-      margin: 10px 0 12px;
-      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.2);
+      margin: 10px 0 14px;
       position: relative;
-      overflow: hidden;
     }
     .encouragement strong {
       display: block;
-      font-size: 14px;
+      font-size: 13.5px;
+      color: #6ee7b7;
       margin-bottom: 2px;
     }
-    .encouragement::after {
-      content: "✦  ·  ✧  ·  ✦";
-      position: absolute;
-      right: 12px;
-      top: 8px;
-      font-size: 11px;
-      opacity: 0.45;
-      letter-spacing: 2px;
-      pointer-events: none;
-    }
     .chart-section-label {
-      font-size: 13px;
+      font-size: 11.5px;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
       color: var(--muted);
       margin: 12px 0 6px;
       display: flex;
@@ -283,9 +383,9 @@
       gap: 6px;
     }
     .weight-unlock-box {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px dashed rgba(147, 161, 184, 0.3);
-      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
       padding: 12px 14px;
       display: flex;
       align-items: center;
@@ -293,21 +393,21 @@
       gap: 10px;
     }
     .weight-unlock-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
     .kcal-bars-wrap {
       position: relative;
-      padding-top: 22px;
+      padding-top: 20px;
     }
     .kcal-target-line {
       position: absolute;
       left: 0;
       right: 0;
-      top: 28px;
-      border-top: 1px dashed rgba(147, 161, 184, 0.35);
+      top: 26px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.28);
       pointer-events: none;
       z-index: 0;
     }
@@ -327,48 +427,39 @@
       height: 100%;
       justify-content: flex-end;
       gap: 4px;
-      position: relative;
     }
     .kcal-star {
-      font-size: 13px;
+      font-size: 12px;
       line-height: 1;
       height: 14px;
-      margin-bottom: 1px;
-      filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.7));
     }
     .kcal-track {
       width: 100%;
-      max-width: 26px;
-      height: 54px;
-      background: rgba(255,255,255,0.04);
-      border: 1px dashed rgba(147, 161, 184, 0.25);
-      border-radius: 7px;
+      max-width: 24px;
+      height: 52px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 6px;
       overflow: hidden;
       display: flex;
       align-items: flex-end;
     }
-    .kcal-track.logged {
-      border-style: solid;
-      border-color: rgba(255,255,255,0.1);
-    }
     .kcal-fill {
       width: 100%;
-      border-radius: 6px;
+      border-radius: 5px;
       transition: height 0.25s ease;
     }
     .kcal-fill.on-track {
       background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
     }
     .kcal-fill.over {
       background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
     }
-    .kcal-day { font-size: 12px; color: var(--muted); }
+    .kcal-day { font-size: 11.5px; color: var(--muted); }
     .kcal-day.today { color: var(--text); font-weight: 700; }
     .badge-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
       margin-top: 12px;
     }
@@ -376,24 +467,25 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
       color: var(--muted);
     }
     .badge-pill.gold {
-      background: rgba(250, 204, 21, 0.12);
-      border-color: rgba(250, 204, 21, 0.4);
+      background: rgba(250, 204, 21, 0.10);
+      border-color: rgba(250, 204, 21, 0.30);
       color: #fde047;
     }
     .badge-pill.amber {
-      background: rgba(245, 158, 11, 0.12);
-      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.10);
+      border-color: rgba(245, 158, 11, 0.30);
       color: #fcd34d;
     }
+
     .pace-note {
       font-size: 12px;
       color: var(--muted);
@@ -409,61 +501,16 @@
       background: rgba(245, 158, 11, 0.08);
     }
 
-    .main-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin: 0 0 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 4px;
-    }
-    .main-tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 700;
-      padding: 9px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-    }
-    .main-tab-btn.active {
-      background: var(--accent, #2563eb);
-      color: #ffffff;
-      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
-    }
-    .tab-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.22);
-      color: #6ee7b7;
-    }
-    .main-tab-btn.active .tab-badge {
-      background: rgba(255, 255, 255, 0.22);
-      color: #ffffff;
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
     .exercise-card-box {
       margin-top: 12px;
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(16, 185, 129, 0.28);
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px solid rgba(16, 185, 129, 0.25);
       border-radius: 14px;
       padding: 12px 14px;
     }
     .exercise-card-box.none {
-      background: rgba(255, 255, 255, 0.03);
-      border-color: rgba(147, 161, 184, 0.22);
+      background: rgba(255, 255, 255, 0.025);
+      border-color: var(--border);
     }
     .exercise-header {
       display: flex;
@@ -475,11 +522,11 @@
       font-weight: 700;
     }
     .exercise-badge {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.2);
+      background: rgba(16, 185, 129, 0.18);
       color: #6ee7b7;
       white-space: nowrap;
     }
@@ -491,7 +538,7 @@
       font-size: 13.5px;
       color: #e2e8f0;
       padding: 6px 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -504,9 +551,9 @@
 
     .reminder-banner {
       display: none;
-      background: rgba(59, 130, 246, 0.12);
-      border: 1px solid rgba(59, 130, 246, 0.30);
-      border-radius: 16px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      border-radius: 14px;
       padding: 12px 14px;
       margin-bottom: 12px;
       gap: 10px;
@@ -514,7 +561,7 @@
     }
     .reminder-banner.show { display: flex; }
     .reminder-text {
-      font-size: 14.5px;
+      font-size: 13.5px;
       line-height: 1.4;
       color: #dbeafe;
       flex: 1;
@@ -529,23 +576,40 @@
       padding: 0 4px;
     }
 
+    /* Sleek Single-Line Floating Dock */
     .fab-bar {
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
       bottom: calc(14px + env(safe-area-inset-bottom));
-      display: flex;
-      gap: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 38, 0.80);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
       z-index: 20;
     }
     .fab-bar label, .fab-bar button {
-      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+      white-space: nowrap;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(4, 8, 16, 0.72);
+      background: rgba(4, 8, 16, 0.74);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -559,9 +623,10 @@
       max-height: 90vh;
       overflow-y: auto;
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.6);
     }
     .modal-card h3 { margin: 0; font-size: 17px; }
     .close-btn {
@@ -609,17 +674,17 @@
   </header>
 
   <div class="date-bar">
-    <button id="prev-day" class="btn secondary small" type="button">‹</button>
+    <button id="prev-day" class="btn secondary small" type="button" aria-label="Previous day">‹</button>
     <input id="log-date" type="date" aria-label="Selected date" />
-    <button id="next-day" class="btn secondary small" type="button">›</button>
+    <button id="next-day" class="btn secondary small" type="button" aria-label="Next day">›</button>
   </div>
 
   <div class="main-tabs" role="tablist" aria-label="SnapLog sections">
     <button id="tab-btn-diary" class="main-tab-btn active" type="button" role="tab" aria-selected="true">
-      🍽️ Diary
+      Diary
     </button>
     <button id="tab-btn-exercise" class="main-tab-btn" type="button" role="tab" aria-selected="false">
-      🚴 Exercise <span id="tab-ex-badge" class="tab-badge" style="display:none;"></span>
+      Exercise <span id="tab-ex-badge" class="tab-badge" style="display:none;"></span>
     </button>
   </div>
 
@@ -631,7 +696,7 @@
       <button id="dismiss-reminder-btn" class="reminder-dismiss" type="button" aria-label="Dismiss reminder">×</button>
     </div>
     <div class="row" style="gap:8px;">
-      <label class="btn small" for="camera-input" style="cursor:pointer;">📷 Snap Meal</label>
+      <label class="btn small" for="camera-input" style="cursor:pointer;">Snap Meal</label>
       <button id="reminder-manual-btn" class="btn secondary small" type="button">+ Manual</button>
     </div>
   </div>
@@ -639,8 +704,8 @@
   <section class="card">
     <div class="ring-wrap">
       <svg viewBox="0 0 176 176">
-        <circle cx="88" cy="88" r="72" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12" />
-        <circle id="cal-ring" cx="88" cy="88" r="72" fill="none" stroke="#10b981" stroke-width="12"
+        <circle cx="88" cy="88" r="72" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="11" />
+        <circle id="cal-ring" cx="88" cy="88" r="72" fill="none" stroke="#10b981" stroke-width="11"
                 stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="452.39" />
       </svg>
       <div class="ring-center">
@@ -654,10 +719,9 @@
       <div class="macro-box">
         <div class="macro-ring-wrap">
           <svg viewBox="0 0 78 78">
-            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
-            <circle id="ring-pro" cx="39" cy="39" r="32" fill="none" stroke="var(--pro)" stroke-width="7"
-                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06"
-                    style="transition: stroke-dashoffset 0.25s ease; filter: drop-shadow(0 0 6px rgba(16,185,129,0.75));" />
+            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6.5" />
+            <circle id="ring-pro" cx="39" cy="39" r="32" fill="none" stroke="var(--pro)" stroke-width="6.5"
+                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06" />
           </svg>
           <div class="macro-ring-center">
             <div class="macro-val" id="tot-pro">0g</div>
@@ -670,10 +734,9 @@
       <div class="macro-box">
         <div class="macro-ring-wrap">
           <svg viewBox="0 0 78 78">
-            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
-            <circle id="ring-carb" cx="39" cy="39" r="32" fill="none" stroke="var(--carb)" stroke-width="7"
-                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06"
-                    style="transition: stroke-dashoffset 0.25s ease; filter: drop-shadow(0 0 6px rgba(56,189,248,0.75));" />
+            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6.5" />
+            <circle id="ring-carb" cx="39" cy="39" r="32" fill="none" stroke="var(--carb)" stroke-width="6.5"
+                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06" />
           </svg>
           <div class="macro-ring-center">
             <div class="macro-val" id="tot-carb">0g</div>
@@ -686,10 +749,9 @@
       <div class="macro-box">
         <div class="macro-ring-wrap">
           <svg viewBox="0 0 78 78">
-            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
-            <circle id="ring-fat" cx="39" cy="39" r="32" fill="none" stroke="var(--fat)" stroke-width="7"
-                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06"
-                    style="transition: stroke-dashoffset 0.25s ease; filter: drop-shadow(0 0 6px rgba(245,158,11,0.75));" />
+            <circle cx="39" cy="39" r="32" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6.5" />
+            <circle id="ring-fat" cx="39" cy="39" r="32" fill="none" stroke="var(--fat)" stroke-width="6.5"
+                    stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06" />
           </svg>
           <div class="macro-ring-center">
             <div class="macro-val" id="tot-fat">0g</div>
@@ -722,20 +784,20 @@
   <!-- Weekly Progress Card -->
   <section class="card" id="weekly-progress-card">
     <div class="between" style="flex-wrap:wrap; gap:8px;">
-      <strong>Weekly Progress 🏆</strong>
+      <strong>Weekly Progress</strong>
       <div class="row" style="gap:8px;">
         <span id="weekly-range" class="muted" style="font-size:12px;">Last 7 days</span>
         <span id="streak-pill" class="streak-pill">🔥 0-DAY STREAK</span>
       </div>
     </div>
     <div id="encouragement-banner" class="encouragement">
-      <strong>✨ Ready to roll?</strong>Log a meal or weigh-in to start your 7-day trend.
+      <strong>Ready to roll?</strong>Log a meal or weigh-in to start your 7-day trend.
     </div>
 
     <div class="chart-section-label">Weight Trend</div>
     <div id="weight-chart-wrap" style="width:100%; min-height:74px;"></div>
 
-    <div class="chart-section-label">Calorie Adherence 🎯</div>
+    <div class="chart-section-label">Calorie Adherence</div>
     <div class="kcal-bars-wrap">
       <div class="kcal-target-line" title="Daily target line"></div>
       <div id="kcal-chart-wrap" class="kcal-bars"></div>
@@ -771,7 +833,7 @@
   <div id="tab-panel-exercise" class="tab-panel">
     <section class="card">
       <div class="between" style="margin-bottom:8px;">
-        <strong style="font-size:17px;">🚴 Exercise &amp; Calorie Adjustment</strong>
+        <strong style="font-size:16px;">Exercise &amp; Calorie Adjustment</strong>
       </div>
       <div id="workout-list-box" class="exercise-card-box none" style="margin-top:0;"></div>
     </section>
