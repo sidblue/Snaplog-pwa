@@ -5,7 +5,7 @@ const WATER_GOAL_ML = 2000;
 
 // Edit PERSON_2_DEFAULTS below before sharing a pre-configured copy with your girlfriend.
 const PERSON_2_DEFAULTS = {
-  name: "Person 2",
+  name: "Nikki",
   age: 40,
   sex: "female",
   heightCm: 168,
@@ -43,6 +43,10 @@ const UK_MEAL_IDEAS = {
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
+function rideKey(profile, date) {
+  return `${profile}:${date}`;
+}
+
 function defaultState() {
   const initialProfile = new URLSearchParams(window.location.search).get("profile") === "user_b"
     ? "user_b"
@@ -52,7 +56,7 @@ function defaultState() {
     activeProfile: initialProfile,
     profiles: {
       user_a: {
-        name: "Person 1", age: 45, sex: "male", heightCm: 178,
+        name: "Simon", age: 51, sex: "male", heightCm: 178,
         weightKg: 83, targetWeightKg: 73, targetDate: "", activity: 1.55,
         deficit: 500, macroStyle: "uk_loss", overrideKcal: null
       },
@@ -70,35 +74,42 @@ let activeSlot = "breakfast";
 let compressedBase64 = null;
 let rideCaloriesByDate = {};
 let workoutsByDate = {};
-let lastWorkout = null;
+let lastWorkoutByProfile = { user_a: null, user_b: null };
 let editingMealId = null;
 
 async function syncRideCalories(date) {
-  if (state.activeProfile !== "user_a") return;
+  const profile = state.activeProfile;
+  const key = rideKey(profile, date);
   try {
-    const res = await fetch(`${API_ENDPOINT}/intervals/ride?date=${date}`);
+    const res = await fetch(
+      `${API_ENDPOINT}/intervals/ride?date=${encodeURIComponent(date)}&profile=${encodeURIComponent(profile)}`
+    );
     if (!res.ok) return;
     const data = await res.json();
-    rideCaloriesByDate[date] = Number(data.rideKcal) || 0;
+    rideCaloriesByDate[key] = Number(data.rideKcal) || 0;
     if (Array.isArray(data.activities)) {
-      workoutsByDate[date] = data.activities;
+      workoutsByDate[key] = data.activities;
     } else if (data.lastWorkout && data.lastWorkout.date === date) {
-      workoutsByDate[date] = [data.lastWorkout];
+      workoutsByDate[key] = [data.lastWorkout];
+    } else {
+      workoutsByDate[key] = [];
     }
-    lastWorkout = data.lastWorkout || null;
-    render();
+    lastWorkoutByProfile[profile] = data.lastWorkout || null;
+    if (state.activeProfile === profile && selectedDate === date) {
+      render();
+    }
   } catch {
     // Fail silently if offline
   }
 }
 
 async function pushWeightToIntervals(date, weightKg) {
-  if (state.activeProfile !== "user_a") return;
+  const profile = state.activeProfile;
   try {
     await fetch(`${API_ENDPOINT}/intervals/weight`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date, weightKg }),
+      body: JSON.stringify({ date, weightKg, profile }),
     });
   } catch {
     // Fail silently if offline
@@ -572,7 +583,7 @@ function renderWeeklyProgress(profile, baseTarget) {
     const total = state.meals
       .filter((m) => m.profile === state.activeProfile && m.date === day.iso)
       .reduce((acc, m) => acc + (Number(m.total_calories) || 0), 0);
-    const bonus = state.activeProfile === "user_a" ? (rideCaloriesByDate[day.iso] || 0) : 0;
+    const bonus = rideCaloriesByDate[rideKey(state.activeProfile, day.iso)] || 0;
     const dayTarget = baseTarget + bonus;
     const pct = total > 0 ? Math.min(100, Math.round((total / dayTarget) * 100)) : 0;
     const onTrack = total > 0 && total <= dayTarget + 100;
@@ -782,21 +793,11 @@ function renderExerciseBox(date, baseTarget) {
   const badge = document.getElementById("tab-ex-badge");
   if (!box) return;
 
-  if (state.activeProfile !== "user_a") {
-    if (badge) { badge.style.display = "none"; badge.textContent = ""; }
-    box.className = "exercise-card-box none";
-    box.innerHTML = `
-      <div class="exercise-header">
-        <span>🚴 Exercise & Calories</span>
-        <span class="exercise-badge muted-badge">Sync off</span>
-      </div>
-      <div class="muted" style="font-size:13px;">Intervals.icu sync isn't connected for this profile yet. Base target: ${baseTarget} kcal.</div>
-    `;
-    return;
-  }
-
-  const bonus = Number(rideCaloriesByDate[date]) || 0;
-  const list = workoutsByDate[date] || (lastWorkout && lastWorkout.date === date ? [lastWorkout] : []);
+  const profile = state.activeProfile;
+  const key = rideKey(profile, date);
+  const bonus = Number(rideCaloriesByDate[key]) || 0;
+  const lastWorkout = lastWorkoutByProfile[profile] || null;
+  const list = workoutsByDate[key] || (lastWorkout && lastWorkout.date === date ? [lastWorkout] : []);
   const adjustedTarget = baseTarget + bonus;
 
   if (badge) {
@@ -850,7 +851,7 @@ function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
   const baseTarget = calcTargetKcal(profile);
-  const rideBonus = state.activeProfile === "user_a" ? (rideCaloriesByDate[selectedDate] || 0) : 0;
+  const rideBonus = rideCaloriesByDate[rideKey(state.activeProfile, selectedDate)] || 0;
   const targetKcal = baseTarget + rideBonus;
   const macroTargets = calcMacroTargets(targetKcal, profile);
 
@@ -978,13 +979,12 @@ function render() {
     : "No weight entries yet.";
 
   const lwEl = document.getElementById("last-workout");
+  const lastWorkout = lastWorkoutByProfile[state.activeProfile] || null;
   if (lwEl) {
-    if (state.activeProfile === "user_a" && lastWorkout) {
+    if (lastWorkout) {
       lwEl.textContent = `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`;
-    } else if (state.activeProfile === "user_a") {
-      lwEl.textContent = "Last workout: none in the last 14 days";
     } else {
-      lwEl.textContent = "";
+      lwEl.textContent = "Last workout: none in the last 14 days";
     }
   }
 
