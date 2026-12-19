@@ -1,4 +1,4 @@
-const CACHE_NAME = "snaplog-v11";
+const CACHE_NAME = "snaplog-v12";
 const ASSETS = [
   "./",
   "./index.html",
