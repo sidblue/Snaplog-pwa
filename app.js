@@ -758,11 +758,32 @@ document.getElementById("reminder-manual-btn")?.addEventListener("click", () => 
   openModal(manualModal);
 });
 
+function switchMainTab(tab) {
+  const diaryBtn = document.getElementById("tab-btn-diary");
+  const exBtn = document.getElementById("tab-btn-exercise");
+  const diaryPanel = document.getElementById("tab-panel-diary");
+  const exPanel = document.getElementById("tab-panel-exercise");
+  if (!diaryBtn || !exBtn || !diaryPanel || !exPanel) return;
+
+  const isEx = tab === "exercise";
+  diaryBtn.classList.toggle("active", !isEx);
+  diaryBtn.setAttribute("aria-selected", String(!isEx));
+  exBtn.classList.toggle("active", isEx);
+  exBtn.setAttribute("aria-selected", String(isEx));
+  diaryPanel.classList.toggle("active", !isEx);
+  exPanel.classList.toggle("active", isEx);
+}
+
+document.getElementById("tab-btn-diary")?.addEventListener("click", () => switchMainTab("diary"));
+document.getElementById("tab-btn-exercise")?.addEventListener("click", () => switchMainTab("exercise"));
+
 function renderExerciseBox(date, baseTarget) {
   const box = document.getElementById("workout-list-box");
+  const badge = document.getElementById("tab-ex-badge");
   if (!box) return;
 
   if (state.activeProfile !== "user_a") {
+    if (badge) { badge.style.display = "none"; badge.textContent = ""; }
     box.className = "exercise-card-box none";
     box.innerHTML = `
       <div class="exercise-header">
@@ -777,6 +798,16 @@ function renderExerciseBox(date, baseTarget) {
   const bonus = Number(rideCaloriesByDate[date]) || 0;
   const list = workoutsByDate[date] || (lastWorkout && lastWorkout.date === date ? [lastWorkout] : []);
   const adjustedTarget = baseTarget + bonus;
+
+  if (badge) {
+    if (bonus > 0) {
+      badge.textContent = `+${bonus}`;
+      badge.style.display = "inline-block";
+    } else {
+      badge.style.display = "none";
+      badge.textContent = "";
+    }
+  }
 
   if (bonus > 0 || list.length > 0) {
     box.className = "exercise-card-box";
