@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>SnapLog</title>
   <link rel="manifest" href="manifest.json" />
   <style>
@@ -35,7 +37,7 @@
     body {
       max-width: 520px;
       margin: 0 auto;
-      padding: calc(14px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
+      padding: calc(14px + max(env(safe-area-inset-top), 48px)) 14px calc(96px + env(safe-area-inset-bottom));
     }
 
     .row { display: flex; align-items: center; gap: 10px; }
