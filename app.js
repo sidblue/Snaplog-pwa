@@ -1,6 +1,5 @@
 const API_ENDPOINT = "https://snaplog-ai.simonhillblue.workers.dev";
 const STORAGE_KEY = "snaplog_v2";
-const WORKOUT_CACHE_KEY = "snaplog_workouts_cache_v1";
 const RING_CIRC = 2 * Math.PI * 72; // 452.39
 const WATER_GOAL_ML = 2000;
 
@@ -69,89 +68,38 @@ function defaultState() {
   };
 }
 
-function loadWorkoutCache() {
-  try {
-    return JSON.parse(localStorage.getItem(WORKOUT_CACHE_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-
-function saveWorkoutCache(cache) {
-  try {
-    localStorage.setItem(WORKOUT_CACHE_KEY, JSON.stringify(cache));
-  } catch {}
-}
-
 let state = loadState();
 let selectedDate = todayISO();
 let activeSlot = "breakfast";
 let compressedBase64 = null;
-let workoutCache = loadWorkoutCache();
 let rideCaloriesByDate = {};
 let workoutsByDate = {};
-let lastWorkoutByProfile = {
-  user_a: workoutCache.user_a?.lastWorkout || null,
-  user_b: workoutCache.user_b?.lastWorkout || null
-};
+let lastWorkoutByProfile = { user_a: null, user_b: null };
 let editingMealId = null;
-
-function hydrateWorkoutCacheFor(profile, date) {
-  const key = rideKey(profile, date);
-  const cachedProfile = workoutCache[profile] || {};
-  if (!(key in workoutsByDate) && cachedProfile.byDate?.[date]) {
-    workoutsByDate[key] = cachedProfile.byDate[date].activities || [];
-    rideCaloriesByDate[key] = Number(cachedProfile.byDate[date].rideKcal) || 0;
-  }
-  if (!lastWorkoutByProfile[profile] && cachedProfile.lastWorkout) {
-    lastWorkoutByProfile[profile] = cachedProfile.lastWorkout;
-  }
-}
 
 async function syncRideCalories(date) {
   const profile = state.activeProfile;
   const key = rideKey(profile, date);
-  hydrateWorkoutCacheFor(profile, date);
-  const cachedProfile = workoutCache[profile] || {};
-
   try {
     const res = await fetch(
       `${API_ENDPOINT}/intervals/ride?date=${encodeURIComponent(date)}&profile=${encodeURIComponent(profile)}`
     );
     if (!res.ok) return;
     const data = await res.json();
-
-    const activities = Array.isArray(data.activities)
-      ? data.activities
-      : (data.lastWorkout && data.lastWorkout.date === date ? [data.lastWorkout] : []);
-    const rideKcal = Number(data.rideKcal) || 0;
-    const hasPayload = activities.length > 0 || rideKcal > 0 || Boolean(data.lastWorkout);
-
-    if (!hasPayload && cachedProfile.byDate?.[date]) {
-      workoutsByDate[key] = cachedProfile.byDate[date].activities || [];
-      rideCaloriesByDate[key] = Number(cachedProfile.byDate[date].rideKcal) || 0;
+    rideCaloriesByDate[key] = Number(data.rideKcal) || 0;
+    if (Array.isArray(data.activities)) {
+      workoutsByDate[key] = data.activities;
+    } else if (data.lastWorkout && data.lastWorkout.date === date) {
+      workoutsByDate[key] = [data.lastWorkout];
     } else {
-      rideCaloriesByDate[key] = rideKcal;
-      workoutsByDate[key] = activities;
-      if (data.lastWorkout) {
-        lastWorkoutByProfile[profile] = data.lastWorkout;
-      }
-
-      workoutCache[profile] = {
-        lastWorkout: lastWorkoutByProfile[profile] || cachedProfile.lastWorkout || null,
-        byDate: {
-          ...(cachedProfile.byDate || {}),
-          [date]: { activities, rideKcal, syncedAt: Date.now() }
-        }
-      };
-      saveWorkoutCache(workoutCache);
+      workoutsByDate[key] = [];
     }
-
+    lastWorkoutByProfile[profile] = data.lastWorkout || null;
     if (state.activeProfile === profile && selectedDate === date) {
       render();
     }
   } catch {
-    // Keep cached values when offline
+    // Fail silently if offline
   }
 }
 
@@ -321,7 +269,6 @@ function shiftDate(days) {
   const d = new Date(selectedDate + "T12:00:00");
   d.setDate(d.getDate() + days);
   selectedDate = d.toISOString().slice(0, 10);
-  hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
   render();
   syncRideCalories(selectedDate);
 }
@@ -331,7 +278,6 @@ document.getElementById("next-day").addEventListener("click", () => shiftDate(1)
 logDateInput.addEventListener("change", (e) => {
   if (e.target.value) {
     selectedDate = e.target.value;
-    hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
     render();
     syncRideCalories(selectedDate);
   }
@@ -340,7 +286,6 @@ logDateInput.addEventListener("change", (e) => {
 profileSelect.addEventListener("change", (e) => {
   state.activeProfile = e.target.value;
   saveState();
-  hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
   syncProfileForm();
   render();
   syncRideCalories(selectedDate);
@@ -637,6 +582,7 @@ function renderWeeklyProgress(profile, baseTarget) {
 
   const firstName = (profile.name || "").trim().split(" ")[0] || "there";
 
+  // Build last 7 dates ending on selectedDate
   const days = [];
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   for (let i = 6; i >= 0; i--) {
@@ -646,6 +592,7 @@ function renderWeeklyProgress(profile, baseTarget) {
     days.push({ iso, label: dayNames[d.getDay()], isToday: i === 0 });
   }
 
+  // 1. Calorie adherence bars + streak calculation
   let daysLogged = 0;
   let daysOnTrack = 0;
   const dayStatuses = [];
@@ -680,6 +627,7 @@ function renderWeeklyProgress(profile, baseTarget) {
     kcalWrap.appendChild(col);
   });
 
+  // Compute current consecutive streak ending on selectedDate
   let streak = 0;
   for (let i = dayStatuses.length - 1; i >= 0; i--) {
     if (dayStatuses[i].onTrack) streak++;
@@ -691,6 +639,7 @@ function renderWeeklyProgress(profile, baseTarget) {
     streakPill.style.opacity = streak > 0 ? "1" : "0.55";
   }
 
+  // 2. Weight trend SVG (or unlocking teaser card)
   const wList = (state.weights[state.activeProfile] || []).slice(-7);
   if (wList.length < 2) {
     const needed = Math.max(1, 2 - wList.length);
@@ -736,6 +685,7 @@ function renderWeeklyProgress(profile, baseTarget) {
     `;
   }
 
+  // 3. Vibrant encouragement banner
   if (wList.length >= 2) {
     const delta = wList[wList.length - 1].kg - wList[0].kg;
     if (delta <= -0.3) {
@@ -753,6 +703,7 @@ function renderWeeklyProgress(profile, baseTarget) {
     banner.innerHTML = `<strong>✨ Ready to roll, ${firstName}?</strong>Log a meal or weigh-in to start your 7-day trend.`;
   }
 
+  // 4. Achievement badge pills
   if (badgeRow) {
     const pills = [];
     if (daysOnTrack > 0) {
@@ -779,12 +730,16 @@ function renderIdeas(remKcal = 2000) {
     const fits = remKcal <= 0 || idea.cal <= remKcal;
     const div = document.createElement("div");
     div.className = "idea-card";
+    const ytQuery = encodeURIComponent(`${idea.name} healthy high protein recipe UK`);
     div.innerHTML = `
-      <div>
+      <div style="flex:1; min-width:0;">
         <div class="idea-title">${idea.name}</div>
         <div class="idea-meta">${idea.cal} kcal · ${idea.pro}g P · ${idea.carb}g C · ${idea.fat}g F${fits ? "" : " · over left"}</div>
       </div>
-      <button class="btn secondary small" type="button">+ Log</button>
+      <div class="idea-actions">
+        <a class="yt-pill" href="https://www.youtube.com/results?search_query=${ytQuery}" target="_blank" rel="noopener noreferrer" aria-label="Watch recipe video for ${idea.name}">🎥 Video</a>
+        <button class="btn secondary small" type="button">+ Log</button>
+      </div>
     `;
     div.querySelector("button").addEventListener("click", () => {
       addMealEntry({
@@ -1026,35 +981,14 @@ function render() {
   const currKg = Number(profile.weightKg) || 0;
   const targKg = Number(profile.targetWeightKg) || currKg;
   const diffKg = Math.max(0, currKg - targKg).toFixed(1);
-  document.getElementById("weight-summary").textContent = `${currKg.toFixed(1)} kg`;
-  const goalSubEl = document.getElementById("goal-sub-summary");
-  if (goalSubEl) {
-    goalSubEl.textContent = `Goal: ${targKg.toFixed(1)} kg (${diffKg > 0 ? `-${diffKg} kg` : "at goal"})`;
-  }
-  const plannedKgPerWk = Math.max(0, (Number(profile.deficit) || 0) * 7 / 7700);
-  const deficitEl = document.getElementById("deficit-summary");
-  if (deficitEl) deficitEl.textContent = `~${plannedKgPerWk.toFixed(2)} kg/wk`;
+  document.getElementById("weight-summary").textContent =
+    `Now ${currKg.toFixed(1)}kg · Goal ${targKg.toFixed(1)}kg (${diffKg > 0 ? `-${diffKg}kg` : "at goal"})`;
   document.getElementById("macro-note").textContent = macroTargets.label;
 
-  const paceValEl = document.getElementById("pace-val-summary");
   const paceEl = document.getElementById("goal-pace-summary");
-  const pace = calcGoalPace(currKg, targKg, profile.targetDate, profile.deficit);
-  if (paceValEl) {
-    if (profile.targetDate && Number(currKg) > Number(targKg)) {
-      const days = Math.max(1, Math.round((new Date(profile.targetDate + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 86400000));
-      const neededKgWk = (Number(currKg) - Number(targKg)) / Math.max(1, days / 7);
-      paceValEl.textContent = `~${neededKgWk.toFixed(2)} kg/wk`;
-    } else {
-      paceValEl.textContent = "On track";
-    }
-  }
   if (paceEl) {
-    if (profile.targetDate && Number(currKg) > Number(targKg)) {
-      const days = Math.max(1, Math.round((new Date(profile.targetDate + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 86400000));
-      paceEl.textContent = `${days} days left to goal`;
-    } else {
-      paceEl.textContent = pace ? pace.text : "Set target date in Profile";
-    }
+    const pace = calcGoalPace(currKg, targKg, profile.targetDate, profile.deficit);
+    paceEl.textContent = pace ? pace.text : "";
   }
 
   const wKey = `${state.activeProfile}:${selectedDate}`;
@@ -1067,15 +1001,14 @@ function render() {
     ? "Recent weights: " + wList.slice(-5).map((w) => `${w.date.slice(5)} ${w.kg}kg`).join(" · ")
     : "No weight entries yet.";
 
-  const lwValEl = document.getElementById("last-workout-val");
   const lwEl = document.getElementById("last-workout");
   const lastWorkout = lastWorkoutByProfile[state.activeProfile] || null;
-  if (lastWorkout) {
-    if (lwValEl) lwValEl.textContent = `${lastWorkout.kcal} kcal`;
-    if (lwEl) lwEl.textContent = `${lastWorkout.name} · ${lastWorkout.minutes} min (${lastWorkout.date})`;
-  } else {
-    if (lwValEl) lwValEl.textContent = "None";
-    if (lwEl) lwEl.textContent = "In the last 14 days";
+  if (lwEl) {
+    if (lastWorkout) {
+      lwEl.textContent = `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`;
+    } else {
+      lwEl.textContent = "Last workout: none in the last 14 days";
+    }
   }
 
   try {
@@ -1089,7 +1022,6 @@ function render() {
   renderIdeas(rem);
 }
 
-hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
 syncProfileForm();
 render();
 syncRideCalories(selectedDate);

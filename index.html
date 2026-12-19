@@ -180,57 +180,33 @@
     .summary-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px 14px;
       padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .stat-tile {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 14px;
-      padding: 11px 12px;
-      min-width: 0;
-    }
-    .stat-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-    .stat-icon.weight { background: rgba(16, 185, 129, 0.14); color: #34d399; }
-    .stat-icon.deficit { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
-    .stat-icon.pace { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
-    .stat-icon.workout { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
-    .stat-body { min-width: 0; flex: 1; }
     .summary-col-title {
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 3px;
+      margin-bottom: 6px;
     }
+    .summary-item {
+      margin-bottom: 8px;
+    }
+    .summary-item:last-child { margin-bottom: 0; }
     .summary-val {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 600;
       color: var(--text);
-      line-height: 1.25;
-      word-break: break-word;
+      line-height: 1.3;
     }
     .summary-sub {
       font-size: 11.5px;
       color: var(--muted);
       line-height: 1.3;
-      margin-top: 2px;
-      word-break: break-word;
+      margin-top: 1px;
     }
     .macro-pill {
       display: inline-flex;
@@ -261,6 +237,63 @@
     .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .idea-card .btn { white-space: nowrap; flex-shrink: 0; }
+    .idea-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .yt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .yt-pill:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+    .channel-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .channel-strip-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .channel-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .channel-link:hover {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
     .idea-card, .meal-item {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -785,35 +818,19 @@
     </div>
 
     <div class="summary-grid">
-      <div class="stat-tile">
-        <span class="stat-icon weight" aria-hidden="true">⚖️</span>
-        <div class="stat-body">
-          <div class="summary-col-title">Current Weight</div>
+      <div>
+        <div class="summary-col-title">Weight &amp; Goal</div>
+        <div class="summary-item">
           <div id="weight-summary" class="summary-val"></div>
-          <div id="goal-sub-summary" class="summary-sub"></div>
-        </div>
-      </div>
-      <div class="stat-tile">
-        <span class="stat-icon deficit" aria-hidden="true">🔥</span>
-        <div class="stat-body">
-          <div class="summary-col-title">Current Deficit</div>
-          <div id="deficit-summary" class="summary-val"></div>
           <div id="macro-note" class="summary-sub"></div>
         </div>
-      </div>
-      <div class="stat-tile">
-        <span class="stat-icon pace" aria-hidden="true">🎯</span>
-        <div class="stat-body">
-          <div class="summary-col-title">Target Pace</div>
-          <div id="pace-val-summary" class="summary-val"></div>
+        <div class="summary-item">
           <div id="goal-pace-summary" class="summary-sub"></div>
         </div>
       </div>
-      <div class="stat-tile">
-        <span class="stat-icon workout" aria-hidden="true">🚴</span>
-        <div class="stat-body">
-          <div class="summary-col-title">Last Workout</div>
-          <div id="last-workout-val" class="summary-val"></div>
+      <div>
+        <div class="summary-col-title">Activity</div>
+        <div class="summary-item">
           <div id="last-workout" class="summary-sub"></div>
         </div>
       </div>
@@ -871,6 +888,12 @@
       <button class="chip" data-slot="snack" type="button">Snacks</button>
     </div>
     <div id="idea-list"></div>
+    <div class="channel-strip" aria-label="Healthy UK recipe channels on YouTube">
+      <span class="channel-strip-label">🎥 UK Channels:</span>
+      <a class="channel-link" href="https://www.youtube.com/results?search_query=Scott+Baptie+high+protein+recipes" target="_blank" rel="noopener noreferrer">Scott Baptie</a>
+      <a class="channel-link" href="https://www.youtube.com/results?search_query=At+Home+With+Chelle+low+calorie+UK" target="_blank" rel="noopener noreferrer">At Home With Chelle</a>
+      <a class="channel-link" href="https://www.youtube.com/results?search_query=healthy+high+protein+UK+meal+prep+recipes" target="_blank" rel="noopener noreferrer">More UK Meal Prep</a>
+    </div>
   </section>
 
   <section class="card">
