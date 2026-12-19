@@ -317,6 +317,8 @@ function syncProfileForm() {
   profileSelect.options[0].textContent = state.profiles.user_a.name || "Person 1";
   profileSelect.options[1].textContent = state.profiles.user_b.name || "Person 2";
   profileSelect.value = state.activeProfile;
+  const activeLabel = document.getElementById("active-profile-label");
+  if (activeLabel) activeLabel.textContent = p.name || (state.activeProfile === "user_b" ? "Nikki" : "Simon");
   document.getElementById("prof-name").value = p.name || "";
   document.getElementById("prof-age").value = p.age || "";
   document.getElementById("prof-sex").value = p.sex || "female";

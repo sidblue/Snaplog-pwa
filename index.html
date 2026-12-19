@@ -744,11 +744,8 @@
   </div>
 
   <header class="topbar">
-    <select id="profile-select" aria-label="Active profile">
-      <option value="user_a">Person 1</option>
-      <option value="user_b">Person 2</option>
-    </select>
-    <button id="open-profile-btn" class="btn secondary small" type="button">Profile</button>
+    <span id="active-profile-label" style="font-size:15px; font-weight:700; color:#e2e8f0; padding-left:4px;">Simon</span>
+    <button id="open-profile-btn" class="btn secondary small" type="button">Settings</button>
   </header>
 
   <div class="date-bar">
@@ -1017,6 +1014,13 @@
         <button id="close-profile-btn" class="close-btn" type="button">×</button>
       </div>
       <div class="form-grid">
+        <div class="field full">
+          <label for="profile-select">Active Profile</label>
+          <select id="profile-select" aria-label="Active profile">
+            <option value="user_a">Simon</option>
+            <option value="user_b">Nikki</option>
+          </select>
+        </div>
         <div class="field full">
           <label for="prof-name">Name</label>
           <input id="prof-name" type="text" />
