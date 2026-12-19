@@ -1,9 +1,9 @@
-const CACHE_NAME = "snaplog-v16";
+const CACHE_NAME = "snaplog-v17";
 const ASSETS = [
   "./",
   "./index.html",
   "./app.js",
-  "./manifest.webmanifest"
+  "./manifest.json"
 ];
 
 self.addEventListener("install", (event) => {
