@@ -180,33 +180,57 @@
     .summary-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px 14px;
+      gap: 10px;
       padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
+    .stat-tile {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .stat-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .stat-icon.weight { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+    .stat-icon.deficit { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+    .stat-icon.pace { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
+    .stat-icon.workout { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
+    .stat-body { min-width: 0; flex: 1; }
     .summary-col-title {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 3px;
     }
-    .summary-item {
-      margin-bottom: 8px;
-    }
-    .summary-item:last-child { margin-bottom: 0; }
     .summary-val {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       color: var(--text);
-      line-height: 1.3;
+      line-height: 1.25;
+      word-break: break-word;
     }
     .summary-sub {
       font-size: 11.5px;
       color: var(--muted);
       line-height: 1.3;
-      margin-top: 1px;
+      margin-top: 2px;
+      word-break: break-word;
     }
     .macro-pill {
       display: inline-flex;
@@ -761,19 +785,35 @@
     </div>
 
     <div class="summary-grid">
-      <div>
-        <div class="summary-col-title">Weight &amp; Goal</div>
-        <div class="summary-item">
+      <div class="stat-tile">
+        <span class="stat-icon weight" aria-hidden="true">⚖️</span>
+        <div class="stat-body">
+          <div class="summary-col-title">Current Weight</div>
           <div id="weight-summary" class="summary-val"></div>
+          <div id="goal-sub-summary" class="summary-sub"></div>
+        </div>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-icon deficit" aria-hidden="true">🔥</span>
+        <div class="stat-body">
+          <div class="summary-col-title">Current Deficit</div>
+          <div id="deficit-summary" class="summary-val"></div>
           <div id="macro-note" class="summary-sub"></div>
         </div>
-        <div class="summary-item">
+      </div>
+      <div class="stat-tile">
+        <span class="stat-icon pace" aria-hidden="true">🎯</span>
+        <div class="stat-body">
+          <div class="summary-col-title">Target Pace</div>
+          <div id="pace-val-summary" class="summary-val"></div>
           <div id="goal-pace-summary" class="summary-sub"></div>
         </div>
       </div>
-      <div>
-        <div class="summary-col-title">Activity</div>
-        <div class="summary-item">
+      <div class="stat-tile">
+        <span class="stat-icon workout" aria-hidden="true">🚴</span>
+        <div class="stat-body">
+          <div class="summary-col-title">Last Workout</div>
+          <div id="last-workout-val" class="summary-val"></div>
           <div id="last-workout" class="summary-sub"></div>
         </div>
       </div>

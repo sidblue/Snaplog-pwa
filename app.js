@@ -977,14 +977,35 @@ function render() {
   const currKg = Number(profile.weightKg) || 0;
   const targKg = Number(profile.targetWeightKg) || currKg;
   const diffKg = Math.max(0, currKg - targKg).toFixed(1);
-  document.getElementById("weight-summary").textContent =
-    `Now ${currKg.toFixed(1)}kg · Goal ${targKg.toFixed(1)}kg (${diffKg > 0 ? `-${diffKg}kg` : "at goal"})`;
+  document.getElementById("weight-summary").textContent = `${currKg.toFixed(1)} kg`;
+  const goalSubEl = document.getElementById("goal-sub-summary");
+  if (goalSubEl) {
+    goalSubEl.textContent = `Goal: ${targKg.toFixed(1)} kg (${diffKg > 0 ? `-${diffKg} kg` : "at goal"})`;
+  }
+  const plannedKgPerWk = Math.max(0, (Number(profile.deficit) || 0) * 7 / 7700);
+  const deficitEl = document.getElementById("deficit-summary");
+  if (deficitEl) deficitEl.textContent = `~${plannedKgPerWk.toFixed(2)} kg/wk`;
   document.getElementById("macro-note").textContent = macroTargets.label;
 
+  const paceValEl = document.getElementById("pace-val-summary");
   const paceEl = document.getElementById("goal-pace-summary");
+  const pace = calcGoalPace(currKg, targKg, profile.targetDate, profile.deficit);
+  if (paceValEl) {
+    if (profile.targetDate && Number(currKg) > Number(targKg)) {
+      const days = Math.max(1, Math.round((new Date(profile.targetDate + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 86400000));
+      const neededKgWk = (Number(currKg) - Number(targKg)) / Math.max(1, days / 7);
+      paceValEl.textContent = `~${neededKgWk.toFixed(2)} kg/wk`;
+    } else {
+      paceValEl.textContent = "On track";
+    }
+  }
   if (paceEl) {
-    const pace = calcGoalPace(currKg, targKg, profile.targetDate, profile.deficit);
-    paceEl.textContent = pace ? pace.text : "";
+    if (profile.targetDate && Number(currKg) > Number(targKg)) {
+      const days = Math.max(1, Math.round((new Date(profile.targetDate + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 86400000));
+      paceEl.textContent = `${days} days left to goal`;
+    } else {
+      paceEl.textContent = pace ? pace.text : "Set target date in Profile";
+    }
   }
 
   const wKey = `${state.activeProfile}:${selectedDate}`;
@@ -997,14 +1018,15 @@ function render() {
     ? "Recent weights: " + wList.slice(-5).map((w) => `${w.date.slice(5)} ${w.kg}kg`).join(" · ")
     : "No weight entries yet.";
 
+  const lwValEl = document.getElementById("last-workout-val");
   const lwEl = document.getElementById("last-workout");
   const lastWorkout = lastWorkoutByProfile[state.activeProfile] || null;
-  if (lwEl) {
-    if (lastWorkout) {
-      lwEl.textContent = `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`;
-    } else {
-      lwEl.textContent = "Last workout: none in the last 14 days";
-    }
+  if (lastWorkout) {
+    if (lwValEl) lwValEl.textContent = `${lastWorkout.kcal} kcal`;
+    if (lwEl) lwEl.textContent = `${lastWorkout.name} · ${lastWorkout.minutes} min (${lastWorkout.date})`;
+  } else {
+    if (lwValEl) lwValEl.textContent = "None";
+    if (lwEl) lwEl.textContent = "In the last 14 days";
   }
 
   try {
