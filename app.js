@@ -1,5 +1,6 @@
 const API_ENDPOINT = "https://snaplog-ai.simonhillblue.workers.dev";
 const STORAGE_KEY = "snaplog_v2";
+const WORKOUT_CACHE_KEY = "snaplog_workouts_cache_v1";
 const RING_CIRC = 2 * Math.PI * 72; // 452.39
 const WATER_GOAL_ML = 2000;
 
@@ -68,38 +69,89 @@ function defaultState() {
   };
 }
 
+function loadWorkoutCache() {
+  try {
+    return JSON.parse(localStorage.getItem(WORKOUT_CACHE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveWorkoutCache(cache) {
+  try {
+    localStorage.setItem(WORKOUT_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+
 let state = loadState();
 let selectedDate = todayISO();
 let activeSlot = "breakfast";
 let compressedBase64 = null;
+let workoutCache = loadWorkoutCache();
 let rideCaloriesByDate = {};
 let workoutsByDate = {};
-let lastWorkoutByProfile = { user_a: null, user_b: null };
+let lastWorkoutByProfile = {
+  user_a: workoutCache.user_a?.lastWorkout || null,
+  user_b: workoutCache.user_b?.lastWorkout || null
+};
 let editingMealId = null;
+
+function hydrateWorkoutCacheFor(profile, date) {
+  const key = rideKey(profile, date);
+  const cachedProfile = workoutCache[profile] || {};
+  if (!(key in workoutsByDate) && cachedProfile.byDate?.[date]) {
+    workoutsByDate[key] = cachedProfile.byDate[date].activities || [];
+    rideCaloriesByDate[key] = Number(cachedProfile.byDate[date].rideKcal) || 0;
+  }
+  if (!lastWorkoutByProfile[profile] && cachedProfile.lastWorkout) {
+    lastWorkoutByProfile[profile] = cachedProfile.lastWorkout;
+  }
+}
 
 async function syncRideCalories(date) {
   const profile = state.activeProfile;
   const key = rideKey(profile, date);
+  hydrateWorkoutCacheFor(profile, date);
+  const cachedProfile = workoutCache[profile] || {};
+
   try {
     const res = await fetch(
       `${API_ENDPOINT}/intervals/ride?date=${encodeURIComponent(date)}&profile=${encodeURIComponent(profile)}`
     );
     if (!res.ok) return;
     const data = await res.json();
-    rideCaloriesByDate[key] = Number(data.rideKcal) || 0;
-    if (Array.isArray(data.activities)) {
-      workoutsByDate[key] = data.activities;
-    } else if (data.lastWorkout && data.lastWorkout.date === date) {
-      workoutsByDate[key] = [data.lastWorkout];
+
+    const activities = Array.isArray(data.activities)
+      ? data.activities
+      : (data.lastWorkout && data.lastWorkout.date === date ? [data.lastWorkout] : []);
+    const rideKcal = Number(data.rideKcal) || 0;
+    const hasPayload = activities.length > 0 || rideKcal > 0 || Boolean(data.lastWorkout);
+
+    if (!hasPayload && cachedProfile.byDate?.[date]) {
+      workoutsByDate[key] = cachedProfile.byDate[date].activities || [];
+      rideCaloriesByDate[key] = Number(cachedProfile.byDate[date].rideKcal) || 0;
     } else {
-      workoutsByDate[key] = [];
+      rideCaloriesByDate[key] = rideKcal;
+      workoutsByDate[key] = activities;
+      if (data.lastWorkout) {
+        lastWorkoutByProfile[profile] = data.lastWorkout;
+      }
+
+      workoutCache[profile] = {
+        lastWorkout: lastWorkoutByProfile[profile] || cachedProfile.lastWorkout || null,
+        byDate: {
+          ...(cachedProfile.byDate || {}),
+          [date]: { activities, rideKcal, syncedAt: Date.now() }
+        }
+      };
+      saveWorkoutCache(workoutCache);
     }
-    lastWorkoutByProfile[profile] = data.lastWorkout || null;
+
     if (state.activeProfile === profile && selectedDate === date) {
       render();
     }
   } catch {
-    // Fail silently if offline
+    // Keep cached values when offline
   }
 }
 
@@ -269,6 +321,7 @@ function shiftDate(days) {
   const d = new Date(selectedDate + "T12:00:00");
   d.setDate(d.getDate() + days);
   selectedDate = d.toISOString().slice(0, 10);
+  hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
   render();
   syncRideCalories(selectedDate);
 }
@@ -278,6 +331,7 @@ document.getElementById("next-day").addEventListener("click", () => shiftDate(1)
 logDateInput.addEventListener("change", (e) => {
   if (e.target.value) {
     selectedDate = e.target.value;
+    hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
     render();
     syncRideCalories(selectedDate);
   }
@@ -286,6 +340,7 @@ logDateInput.addEventListener("change", (e) => {
 profileSelect.addEventListener("change", (e) => {
   state.activeProfile = e.target.value;
   saveState();
+  hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
   syncProfileForm();
   render();
   syncRideCalories(selectedDate);
@@ -582,7 +637,6 @@ function renderWeeklyProgress(profile, baseTarget) {
 
   const firstName = (profile.name || "").trim().split(" ")[0] || "there";
 
-  // Build last 7 dates ending on selectedDate
   const days = [];
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   for (let i = 6; i >= 0; i--) {
@@ -592,7 +646,6 @@ function renderWeeklyProgress(profile, baseTarget) {
     days.push({ iso, label: dayNames[d.getDay()], isToday: i === 0 });
   }
 
-  // 1. Calorie adherence bars + streak calculation
   let daysLogged = 0;
   let daysOnTrack = 0;
   const dayStatuses = [];
@@ -627,7 +680,6 @@ function renderWeeklyProgress(profile, baseTarget) {
     kcalWrap.appendChild(col);
   });
 
-  // Compute current consecutive streak ending on selectedDate
   let streak = 0;
   for (let i = dayStatuses.length - 1; i >= 0; i--) {
     if (dayStatuses[i].onTrack) streak++;
@@ -639,7 +691,6 @@ function renderWeeklyProgress(profile, baseTarget) {
     streakPill.style.opacity = streak > 0 ? "1" : "0.55";
   }
 
-  // 2. Weight trend SVG (or unlocking teaser card)
   const wList = (state.weights[state.activeProfile] || []).slice(-7);
   if (wList.length < 2) {
     const needed = Math.max(1, 2 - wList.length);
@@ -685,7 +736,6 @@ function renderWeeklyProgress(profile, baseTarget) {
     `;
   }
 
-  // 3. Vibrant encouragement banner
   if (wList.length >= 2) {
     const delta = wList[wList.length - 1].kg - wList[0].kg;
     if (delta <= -0.3) {
@@ -703,7 +753,6 @@ function renderWeeklyProgress(profile, baseTarget) {
     banner.innerHTML = `<strong>✨ Ready to roll, ${firstName}?</strong>Log a meal or weigh-in to start your 7-day trend.`;
   }
 
-  // 4. Achievement badge pills
   if (badgeRow) {
     const pills = [];
     if (daysOnTrack > 0) {
@@ -1040,6 +1089,7 @@ function render() {
   renderIdeas(rem);
 }
 
+hydrateWorkoutCacheFor(state.activeProfile, selectedDate);
 syncProfileForm();
 render();
 syncRideCalories(selectedDate);
