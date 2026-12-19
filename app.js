@@ -891,9 +891,9 @@ function render() {
         <div class="meal-title">${m.meal_name}</div>
         <div class="meal-macros">
           <span>${m.time}</span>
-          <span><span class="dot" style="background:var(--pro);"></span> ${m.protein_g}g P</span>
-          <span><span class="dot" style="background:var(--carb);"></span> ${m.carbs_g}g C</span>
-          <span><span class="dot" style="background:var(--fat);"></span> ${m.fat_g}g F</span>
+          <span class="macro-pill"><span class="dot" style="background:var(--pro);"></span>${m.protein_g}g P</span>
+          <span class="macro-pill"><span class="dot" style="background:var(--carb);"></span>${m.carbs_g}g C</span>
+          <span class="macro-pill"><span class="dot" style="background:var(--fat);"></span>${m.fat_g}g F</span>
         </div>
         <div class="row" style="gap:6px; margin-top:6px; flex-wrap:wrap;">
           <button class="btn secondary small" type="button" data-edit="${m.id}">Edit</button>
