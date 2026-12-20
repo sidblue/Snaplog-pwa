@@ -18,6 +18,20 @@ const PERSON_2_DEFAULTS = {
   overrideKcal: null
 };
 
+const PERSON_3_DEFAULTS = {
+  name: "Eva",
+  age: 20,
+  sex: "female",
+  heightCm: 165,
+  weightKg: 60,
+  targetWeightKg: 60,
+  targetDate: "",
+  activity: 1.55,
+  deficit: 0,
+  macroStyle: "balanced",
+  overrideKcal: null
+};
+
 const UK_MEAL_IDEAS = {
   breakfast: [
     { name: "Porridge with skimmed milk & berries", cal: 340, pro: 15, carb: 52, fat: 7, note: "UK breakfast" },
@@ -48,9 +62,8 @@ function rideKey(profile, date) {
 }
 
 function defaultState() {
-  const initialProfile = new URLSearchParams(window.location.search).get("profile") === "user_b"
-    ? "user_b"
-    : "user_a";
+  const qProf = new URLSearchParams(window.location.search).get("profile");
+  const initialProfile = (qProf === "user_b" || qProf === "user_c") ? qProf : "user_a";
 
   return {
     activeProfile: initialProfile,
@@ -60,9 +73,10 @@ function defaultState() {
         weightKg: 83, targetWeightKg: 73, targetDate: "", activity: 1.55,
         deficit: 500, macroStyle: "uk_loss", overrideKcal: null
       },
-      user_b: { ...PERSON_2_DEFAULTS }
+      user_b: { ...PERSON_2_DEFAULTS },
+      user_c: { ...PERSON_3_DEFAULTS }
     },
-    weights: { user_a: [], user_b: [] },
+    weights: { user_a: [], user_b: [], user_c: [] },
     meals: [],
     water: {}
   };
@@ -74,7 +88,7 @@ let activeSlot = "breakfast";
 let compressedBase64 = null;
 let rideCaloriesByDate = {};
 let workoutsByDate = {};
-let lastWorkoutByProfile = { user_a: null, user_b: null };
+let lastWorkoutByProfile = { user_a: null, user_b: null, user_c: null };
 let editingMealId = null;
 
 async function syncRideCalories(date) {
@@ -122,7 +136,7 @@ function loadState() {
     if (!raw) return defaultState();
     const base = defaultState();
     const queryProfile = new URLSearchParams(window.location.search).get("profile");
-    const activeProfile = (queryProfile === "user_a" || queryProfile === "user_b")
+    const activeProfile = (queryProfile === "user_a" || queryProfile === "user_b" || queryProfile === "user_c")
       ? queryProfile
       : (raw.activeProfile || base.activeProfile);
     return {
@@ -131,7 +145,13 @@ function loadState() {
       activeProfile,
       profiles: {
         user_a: { ...base.profiles.user_a, ...(raw.profiles?.user_a || {}) },
-        user_b: { ...base.profiles.user_b, ...(raw.profiles?.user_b || {}) }
+        user_b: { ...base.profiles.user_b, ...(raw.profiles?.user_b || {}) },
+        user_c: { ...base.profiles.user_c, ...(raw.profiles?.user_c || {}) }
+      },
+      weights: {
+        user_a: raw.weights?.user_a || [],
+        user_b: raw.weights?.user_b || [],
+        user_c: raw.weights?.user_c || []
       }
     };
   } catch {
@@ -316,9 +336,13 @@ function syncProfileForm() {
   const p = state.profiles[state.activeProfile];
   profileSelect.options[0].textContent = state.profiles.user_a.name || "Person 1";
   profileSelect.options[1].textContent = state.profiles.user_b.name || "Person 2";
+  if (profileSelect.options[2]) {
+    profileSelect.options[2].textContent = state.profiles.user_c.name || "Person 3";
+  }
   profileSelect.value = state.activeProfile;
   const activeLabel = document.getElementById("active-profile-label");
-  if (activeLabel) activeLabel.textContent = p.name || (state.activeProfile === "user_b" ? "Nikki" : "Simon");
+  const fallbackName = state.activeProfile === "user_c" ? "Eva" : (state.activeProfile === "user_b" ? "Nikki" : "Simon");
+  if (activeLabel) activeLabel.textContent = p.name || fallbackName;
   document.getElementById("prof-name").value = p.name || "";
   document.getElementById("prof-age").value = p.age || "";
   document.getElementById("prof-sex").value = p.sex || "female";
