@@ -219,6 +219,9 @@ const statusEl = document.getElementById("status");
 const photoModal = document.getElementById("photo-modal");
 const manualModal = document.getElementById("manual-modal");
 const profileModal = document.getElementById("profile-modal");
+const portionModal = document.getElementById("portion-modal");
+let portionMealId = null;
+let portionBase = null;
 
 const manualTitle = manualModal.querySelector("h3");
 const saveManualBtn = document.getElementById("save-manual-btn");
@@ -263,8 +266,9 @@ document.getElementById("close-profile-btn").addEventListener("click", () => clo
 document.getElementById("open-manual-btn").addEventListener("click", () => { resetManualModal(); openModal(manualModal); });
 document.getElementById("close-manual-btn").addEventListener("click", () => { resetManualModal(); closeModal(manualModal); });
 document.getElementById("close-photo-btn").addEventListener("click", () => closeModal(photoModal));
+document.getElementById("close-portion-btn")?.addEventListener("click", () => closeModal(portionModal));
 
-[photoModal, manualModal, profileModal].forEach((m) => {
+[photoModal, manualModal, profileModal, portionModal].forEach((m) => {
   m.addEventListener("click", (e) => {
     if (e.target === m) {
       if (m === manualModal) resetManualModal();
@@ -896,6 +900,110 @@ function renderExerciseBox(date, baseTarget) {
   }
 }
 
+
+function getScaledMealValues(base, mult) {
+  const m = Math.max(0.05, Number(mult) || 1);
+  return {
+    total_calories: Math.round((Number(base.total_calories) || 0) * m),
+    protein_g: Math.round((Number(base.protein_g) || 0) * m * 10) / 10,
+    carbs_g: Math.round((Number(base.carbs_g) || 0) * m * 10) / 10,
+    fat_g: Math.round((Number(base.fat_g) || 0) * m * 10) / 10
+  };
+}
+
+function stripPortionSuffix(name) {
+  return String(name || "Meal").replace(/\s*\(\d+(?:\.\d+)?×\)\s*$/, "").trim() || "Meal";
+}
+
+function updatePortionPreview() {
+  if (!portionBase) return;
+  const input = document.getElementById("portion-mult-input");
+  const slider = document.getElementById("portion-mult-slider");
+  const mult = Math.max(0.05, Number(input?.value) || 1);
+  if (slider) slider.value = String(Math.min(3, Math.max(0.25, mult)));
+
+  const scaled = getScaledMealValues(portionBase, mult);
+  const delta = scaled.total_calories - Math.round(Number(portionBase.total_calories) || 0);
+
+  document.getElementById("portion-preview-cal").textContent = `${scaled.total_calories} kcal`;
+  document.getElementById("portion-preview-macros").textContent =
+    `${scaled.protein_g}g P · ${scaled.carbs_g}g C · ${scaled.fat_g}g F`;
+
+  const deltaEl = document.getElementById("portion-delta-pill");
+  if (deltaEl) {
+    deltaEl.textContent = `${delta >= 0 ? "+" : ""}${delta} kcal`;
+    deltaEl.style.color = delta > 0 ? "#fcd34d" : (delta < 0 ? "#6ee7b7" : "var(--text)");
+  }
+
+  document.querySelectorAll("#portion-presets .portion-preset").forEach((btn) => {
+    const presetMult = Number(btn.dataset.mult);
+    btn.classList.toggle("active", Math.abs(presetMult - mult) < 0.001);
+  });
+}
+
+function openPortionModal(meal) {
+  portionMealId = meal.id;
+  portionBase = {
+    meal_name: meal.meal_name || "Meal",
+    total_calories: Number(meal.total_calories) || 0,
+    protein_g: Number(meal.protein_g) || 0,
+    carbs_g: Number(meal.carbs_g) || 0,
+    fat_g: Number(meal.fat_g) || 0,
+    note: meal.note || ""
+  };
+  document.getElementById("portion-meal-name").textContent = portionBase.meal_name;
+  document.getElementById("portion-base-meta").textContent =
+    `Base: ${Math.round(portionBase.total_calories)} kcal · ${portionBase.protein_g}g P · ${portionBase.carbs_g}g C · ${portionBase.fat_g}g F`;
+  document.getElementById("portion-mult-input").value = "1";
+  document.getElementById("portion-mult-slider").value = "1";
+  updatePortionPreview();
+  openModal(portionModal);
+}
+
+document.querySelectorAll("#portion-presets .portion-preset").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.getElementById("portion-mult-input").value = btn.dataset.mult;
+    updatePortionPreview();
+  });
+});
+
+document.getElementById("portion-mult-input")?.addEventListener("input", updatePortionPreview);
+document.getElementById("portion-mult-slider")?.addEventListener("input", (e) => {
+  document.getElementById("portion-mult-input").value = e.target.value;
+  updatePortionPreview();
+});
+
+document.getElementById("portion-update-btn")?.addEventListener("click", () => {
+  if (!portionMealId || !portionBase) return;
+  const mult = Math.max(0.05, Number(document.getElementById("portion-mult-input")?.value) || 1);
+  const scaled = getScaledMealValues(portionBase, mult);
+  const target = state.meals.find((m) => m.id === portionMealId);
+  if (target) {
+    const cleanName = stripPortionSuffix(target.meal_name);
+    target.meal_name = Math.abs(mult - 1) < 0.001 ? cleanName : `${cleanName} (${mult}×)`;
+    target.total_calories = scaled.total_calories;
+    target.protein_g = scaled.protein_g;
+    target.carbs_g = scaled.carbs_g;
+    target.fat_g = scaled.fat_g;
+    saveState();
+    render();
+  }
+  closeModal(portionModal);
+});
+
+document.getElementById("portion-save-copy-btn")?.addEventListener("click", () => {
+  if (!portionBase) return;
+  const mult = Math.max(0.05, Number(document.getElementById("portion-mult-input")?.value) || 1);
+  const scaled = getScaledMealValues(portionBase, mult);
+  const cleanName = stripPortionSuffix(portionBase.meal_name);
+  addMealEntry({
+    meal_name: Math.abs(mult - 1) < 0.001 ? cleanName : `${cleanName} (${mult}×)`,
+    ...scaled,
+    note: portionBase.note || ""
+  });
+  closeModal(portionModal);
+});
+
 function render() {
   logDateInput.value = selectedDate;
   const profile = state.profiles[state.activeProfile];
@@ -927,6 +1035,7 @@ function render() {
         </div>
         <div class="row" style="gap:6px; margin-top:6px; flex-wrap:wrap;">
           <button class="btn secondary small" type="button" data-edit="${m.id}">Edit</button>
+          <button class="btn secondary small" type="button" data-portion="${m.id}">Portion</button>
           <button class="btn secondary small" type="button" data-scale="0.5" data-id="${m.id}">+½</button>
           <button class="btn secondary small" type="button" data-scale="1" data-id="${m.id}">+1× Again</button>
           <button class="btn secondary small" type="button" data-scale="1.5" data-id="${m.id}">+1½</button>
@@ -944,6 +1053,13 @@ function render() {
     btn.addEventListener("click", () => {
       const target = state.meals.find((m) => m.id === btn.dataset.edit);
       if (target) openEditMeal(target);
+    });
+  });
+
+  list.querySelectorAll("[data-portion]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = state.meals.find((m) => m.id === btn.dataset.portion);
+      if (target) openPortionModal(target);
     });
   });
 
