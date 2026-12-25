@@ -61,6 +61,13 @@ function rideKey(profile, date) {
   return `${profile}:${date}`;
 }
 
+function getIntervalsUrl(workout) {
+  if (workout && workout.intervalsUrl) return workout.intervalsUrl;
+  if (workout && workout.url) return workout.url;
+  if (workout && workout.id) return `https://intervals.icu/activities/${encodeURIComponent(workout.id)}`;
+  return "https://intervals.icu/";
+}
+
 function defaultState() {
   const qProf = new URLSearchParams(window.location.search).get("profile");
   const initialProfile = (qProf === "user_b" || qProf === "user_c") ? qProf : "user_a";
@@ -866,13 +873,16 @@ function renderExerciseBox(date, baseTarget) {
   if (bonus > 0 || list.length > 0) {
     box.className = "exercise-card-box";
     const itemsHtml = list.length
-      ? list.map((w) => `
-          <div class="exercise-item">
-            <span><strong>${w.name || "Workout"}</strong>${w.minutes ? ` · ${w.minutes} min` : ""}</span>
-            <span style="color:#6ee7b7; font-weight:700;">+${w.kcal || bonus} kcal</span>
-          </div>
-        `).join("")
-      : `<div class="exercise-item"><span>Synced workout</span><span style="color:#6ee7b7; font-weight:700;">+${bonus} kcal</span></div>`;
+      ? list.map((w) => {
+          const url = getIntervalsUrl(w);
+          return `
+            <a class="exercise-item exercise-link" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="Open ${w.name || "Workout"} in Intervals.icu">
+              <span><strong>${w.name || "Workout"}</strong>${w.minutes ? ` · ${w.minutes} min` : ""} <span style="opacity:0.65; font-size:12px;">↗</span></span>
+              <span style="color:#6ee7b7; font-weight:700;">+${w.kcal || bonus} kcal</span>
+            </a>
+          `;
+        }).join("")
+      : `<a class="exercise-item exercise-link" href="https://intervals.icu/" target="_blank" rel="noopener noreferrer"><span>Synced workout <span style="opacity:0.65; font-size:12px;">↗</span></span><span style="color:#6ee7b7; font-weight:700;">+${bonus} kcal</span></a>`;
 
     box.innerHTML = `
       <div class="exercise-header">
@@ -887,7 +897,7 @@ function renderExerciseBox(date, baseTarget) {
   } else {
     box.className = "exercise-card-box none";
     const lastText = lastWorkout
-      ? `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`
+      ? `<a href="${getIntervalsUrl(lastWorkout)}" target="_blank" rel="noopener noreferrer" style="color:var(--muted); text-decoration:none;">Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal ↗</a>`
       : "No recent workouts found on Intervals.icu.";
     box.innerHTML = `
       <div class="exercise-header">
@@ -1147,7 +1157,7 @@ function render() {
   const lastWorkout = lastWorkoutByProfile[state.activeProfile] || null;
   if (lwEl) {
     if (lastWorkout) {
-      lwEl.textContent = `Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal`;
+      lwEl.innerHTML = `<a href="${getIntervalsUrl(lastWorkout)}" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:none;">Last workout: ${lastWorkout.name} (${lastWorkout.date}) · ${lastWorkout.minutes} min · ${lastWorkout.kcal} kcal ↗</a>`;
     } else {
       lwEl.textContent = "Last workout: none in the last 14 days";
     }
